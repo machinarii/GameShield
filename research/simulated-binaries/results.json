@@ -1,0 +1,119 @@
+{
+  "run_at_utc": "2026-10-10T04:15:15.374977+00:00",
+  "runs": [
+    {
+      "profile": "unity_profile",
+      "trials": 100,
+      "seed": 1082,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 100,
+        "single_byte_flip": 100,
+        "truncate": 100,
+        "append_garbage": 100,
+        "byte_swap": 99,
+        "zero_region": 100
+      },
+      "generation": 1,
+      "total_mutations_tested": 599,
+      "catch_rate": 1.0
+    },
+    {
+      "profile": "unreal_profile",
+      "trials": 100,
+      "seed": 1066,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 100,
+        "single_byte_flip": 100,
+        "truncate": 100,
+        "append_garbage": 100,
+        "byte_swap": 98,
+        "zero_region": 100
+      },
+      "generation": 1,
+      "total_mutations_tested": 598,
+      "catch_rate": 1.0
+    },
+    {
+      "profile": "unity_profile",
+      "trials": 1000,
+      "seed": 2082,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 1000,
+        "single_byte_flip": 1000,
+        "truncate": 1000,
+        "append_garbage": 1000,
+        "byte_swap": 991,
+        "zero_region": 1000
+      },
+      "generation": 2,
+      "total_mutations_tested": 5991,
+      "catch_rate": 1.0
+    },
+    {
+      "profile": "unreal_profile",
+      "trials": 1000,
+      "seed": 2066,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 1000,
+        "single_byte_flip": 1000,
+        "truncate": 1000,
+        "append_garbage": 1000,
+        "byte_swap": 998,
+        "zero_region": 1000
+      },
+      "generation": 2,
+      "total_mutations_tested": 5998,
+      "catch_rate": 1.0
+    },
+    {
+      "profile": "unity_profile",
+      "trials": 10000,
+      "seed": 3082,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 10000,
+        "single_byte_flip": 10000,
+        "truncate": 9989,
+        "append_garbage": 10000,
+        "byte_swap": 9962,
+        "zero_region": 9998
+      },
+      "generation": 3,
+      "total_mutations_tested": 59949,
+      "catch_rate": 1.0
+    },
+    {
+      "profile": "unreal_profile",
+      "trials": 10000,
+      "seed": 3066,
+      "round_trip_failures": 0,
+      "missed_tampers": [],
+      "wrong_key_false_accepts": 0,
+      "mutation_counts": {
+        "single_bit_flip": 10000,
+        "single_byte_flip": 10000,
+        "truncate": 9990,
+        "append_garbage": 10000,
+        "byte_swap": 9957,
+        "zero_region": 9997
+      },
+      "generation": 3,
+      "total_mutations_tested": 59944,
+      "catch_rate": 1.0
+    }
+  ]
+}

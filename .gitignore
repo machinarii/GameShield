@@ -1,0 +1,4 @@
+# Build artifacts from research/simulated-binaries/ -- source is tracked,
+# compiled output and transient test-run files are not.
+research/simulated-binaries/*.exe
+research/simulated-binaries/antidebug_result.txt
