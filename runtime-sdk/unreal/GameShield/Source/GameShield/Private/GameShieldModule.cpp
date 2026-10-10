@@ -59,6 +59,23 @@ void FGameShieldModule::RunChecksOnce()
             HandleTamper(TEXT("remote-debugger-present"));
             return;
         }
+
+        // Second, independent signal (parity with the Unity plugin): scan for
+        // common RE-tool windows so patching the IsDebuggerPresent call alone
+        // doesn't fully blind this check. Easy to evade by renaming the tool's
+        // window -- one signal among several, not a strong guarantee on its own.
+        static const TCHAR* KnownToolWindowTitles[] = {
+            TEXT("x64dbg"), TEXT("x32dbg"), TEXT("OLLYDBG"), TEXT("IDA:"),
+            TEXT("IDA -"), TEXT("Cheat Engine"), TEXT("Process Hacker"), TEXT("ScyllaHide")
+        };
+        for (const TCHAR* Title : KnownToolWindowTitles)
+        {
+            if (::FindWindowW(nullptr, Title) != nullptr)
+            {
+                HandleTamper(FString::Printf(TEXT("known-tool-window:%s"), Title));
+                return;
+            }
+        }
     }
 #endif
 

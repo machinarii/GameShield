@@ -1,0 +1,15 @@
+{
+  "name": "GameShield.Tests",
+  "rootNamespace": "GameShield.Tests",
+  "references": [
+    "GameShield.Runtime",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+  "precompiledReferences": [ "nunit.framework.dll" ],
+  "autoReferenced": true
+}
