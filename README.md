@@ -26,3 +26,15 @@ Pre-M0 (research & threat modeling). Nothing here yet builds or ships.
 | `ci/` | CI plugin, benchmark + red-team harness |
 | `research/` | Threat-model notes, attack corpus, technique survey (internal, not shipped) |
 | `docs/` | Developer-facing integration docs |
+
+## Runtime SDK plugins
+
+- [`runtime-sdk/unity/`](./runtime-sdk/unity/com.gameshield.runtime) — Unity package (anti-debug, integrity check, signed saves, encrypted AssetBundle loader)
+- [`runtime-sdk/unreal/`](./runtime-sdk/unreal/GameShield) — Unreal Engine 5 plugin (same checks, plus guidance on Unreal's built-in pak encryption for mesh/UV/texture protection)
+
+Both are reference implementations of the runtime-SDK layer only (see PRD
+Architecture). Reverse-engineering difficulty today is low-to-moderate against
+a mid-skill attacker — these are well-known, unobfuscated techniques. Real
+deterrence requires pairing this with the build-time CLI packer (obfuscation,
+virtualization — not yet built, see M1/M3 below) and measuring against a red
+team, not relying on the runtime SDK alone.

@@ -1,0 +1,12 @@
+{
+  "name": "GameShield.Runtime",
+  "rootNamespace": "GameShield",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}
