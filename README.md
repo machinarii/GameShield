@@ -1,6 +1,10 @@
 # GameShield
 
-GameShield is an anti-tamper toolkit for developers protecting their own Windows x64 games. It contains Unity and Unreal Engine 5 runtime plugins, a .NET build-support CLI, and checks for the runtime source and generated files.
+GameShield is an anti-tamper and asset-protection toolkit for developers protecting their own Windows x64 games. It is designed to prevent casual ripping of meshes, textures, materials, animations, and other game assets from shipped builds and binary asset archives, and to raise the cost of reverse engineering and modification.
+
+Asset protection keeps selected packaged assets encrypted on disk and decrypts them when the game loads them. Unity uses the included CLI and authenticated AssetBundle loader; Unreal uses the engine's packaging encryption settings. Protection requires encrypting the assets and configuring the matching load path. Adding the runtime plugin alone does not protect every asset or arbitrary data embedded in an executable. Decrypted assets and client-held keys can still be recovered from a running game.
+
+The project contains Unity and Unreal Engine 5 runtime plugins, a .NET build-support CLI, and checks for the runtime source and generated files.
 
 The runtime verifies signed artifact manifests, authenticates save files, and checks debugger attachment. Unity also loads authenticated encrypted AssetBundles. Checks use real-time intervals and hash files on background workers. Timing and tool-window hints are diagnostic only; confirmed detections use a configurable response that defaults to soft degradation.
 
