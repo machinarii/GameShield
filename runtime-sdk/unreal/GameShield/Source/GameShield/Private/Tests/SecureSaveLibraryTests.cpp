@@ -3,6 +3,7 @@
 #include "Misc/FileHelper.h"
 #include "HAL/PlatformFilemanager.h"
 #include "Misc/Paths.h"
+#include "Misc/Guid.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -14,7 +15,7 @@ namespace
 {
     FString TempSavePath()
     {
-        return FPaths::Combine(FPaths::ProjectIntermediateDir(), TEXT("GameShieldTest.sav"));
+        return FPaths::Combine(FPaths::ProjectIntermediateDir(), FString(TEXT("GameShieldTest-")) + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".sav"));
     }
 
     TArray<uint8> TestKey()

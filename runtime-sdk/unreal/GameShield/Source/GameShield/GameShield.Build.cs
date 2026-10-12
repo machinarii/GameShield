@@ -13,6 +13,8 @@ public class GameShield : ModuleRules
             "DeveloperSettings"
         });
 
-        PrivateDependencyModuleNames.AddRange(new string[] { });
+        PrivateDependencyModuleNames.AddRange(new string[] { "Json" });
+        if (Target.Platform == UnrealTargetPlatform.Win64)
+            PublicSystemLibraries.AddRange(new string[] { "bcrypt.lib", "user32.lib" });
     }
 }

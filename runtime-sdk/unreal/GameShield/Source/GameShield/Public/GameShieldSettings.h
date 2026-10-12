@@ -39,11 +39,21 @@ public:
     UPROPERTY(EditAnywhere, config, Category = "Checks", meta = (ClampMin = "5.0"))
     float CheckIntervalMaxSeconds = 45.f;
 
-    /** Module base names (no extension) to hash-check at runtime, e.g. "MyGame-Win64-Shipping". Keep this short -- an allow-list, not a blanket scan. */
+    /** Paths relative to the packaged build root, using forward slashes. */
     UPROPERTY(EditAnywhere, config, Category = "Checks")
     TArray<FString> ProtectedModuleNames;
 
-    /** Opt-in only. Reason string + timestamp, no player-identifying data, sent on a tamper signal. Disclose this in your privacy policy if enabled (PRD requirement F8). */
+    /** Empty means the packaged project directory. Override for a different install layout. */
+    UPROPERTY(EditAnywhere, config, Category = "Checks") FString IntegrityRootDirectory;
+    UPROPERTY(EditAnywhere, config, Category = "Checks") FString ManifestRelativePath = TEXT("gameshield-manifest.json");
+    UPROPERTY(EditAnywhere, config, Category = "Checks") FString ManifestModulusBase64;
+    UPROPERTY(EditAnywhere, config, Category = "Checks") FString ManifestExponentBase64 = TEXT("AQAB");
+    UPROPERTY(EditAnywhere, config, Category = "Checks") bool bAllowDiagnosticSessionBaseline = false;
+    UPROPERTY(EditAnywhere, config, Category = "Checks") bool bRunInEditor = false;
+    /** Exact title matching; tool presence is a diagnostic hint and never triggers gameplay responses. */
+    UPROPERTY(EditAnywhere, config, Category = "Checks") bool bEnableWindowHint = false;
+
+    /** Reserved opt-in flag. No telemetry transport is implemented and no events are sent. */
     UPROPERTY(EditAnywhere, config, Category = "Telemetry (opt-in)")
     bool bEnableTelemetry = false;
 

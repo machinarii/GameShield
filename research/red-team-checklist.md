@@ -15,11 +15,13 @@ time. Re-run after every change to the checks (regression tracking).
 | Attack | Tool | Target check | Expected result today (unobfuscated runtime-SDK only) |
 | --- | --- | --- | --- |
 | Attach debugger, step over the check | x64dbg | `IsDebuggerPresent` call | Patched in minutes -- single known API, one call site |
-| Attach, then hide tool window title | x64dbg + rename window / ScyllaHide | Window-scan signal | Costs a second, separate step once the first is patched -- confirm it actually does |
-| Dump process memory while running | Process Hacker / x64dbg memory dump | Integrity check (session-fallback mode) | Trivial if no manifest loaded -- baseline was recorded from the already-patched binary |
-| Dump process memory with a manifest loaded | same | Integrity check (manifest mode) | Should fail the dump's hash against the pre-recorded good hash -- verify this actually fires |
+| Open a known tool window with hints explicitly enabled | Exact-title decoy and real tools | Window hint | Diagnostic only; must never terminate or degrade gameplay. Test exact matching and false positives. |
+| Modify a configured disk artifact after startup in diagnostic baseline mode | Hex editor | Integrity diagnostic baseline | Reports a diagnostic change, with no gameplay penalty; pre-launch changes remain undetectable in this mode. |
+| Modify a configured disk artifact with a valid signed manifest | Hex editor | Signed disk integrity | Reports a verified mismatch; editing manifest hashes without the private key must invalidate its signature. |
+| Delete a protected file or corrupt the manifest | File manager / hex editor | Protection status | Reports Missing or Misconfigured, never silently reports clean or punishes gameplay by default. |
+| Dump or patch process memory while disk files remain unchanged | Process Hacker / x64dbg | Outside disk integrity coverage | No disk-integrity detection is expected. Record the extraction/patching gap explicitly. |
 | Edit a save file byte, reload | hex editor | `SecureSave` / `SecureSaveLibrary` | Must fail verification -- covered by unit/automation tests, re-confirm manually once per release |
-| Extract AssetBundle / pak with a ripping tool | AssetStudio / AssetRipper / UModel | Encrypted bundle loader / pak encryption | Plaintext extraction succeeds **today** -- the build-time encryption step doesn't exist yet (CLI packer, M1/M3). Don't claim this is protected until it does. |
+| Extract authenticated AssetBundle / encrypted pak with a ripping tool | AssetStudio / AssetRipper / UModel | GSB1 loader / engine pak encryption | Verify the shipped assets were encrypted. Static readers see ciphertext; client-held keys and live plaintext remain recoverable. |
 | Static disassembly of the check functions themselves | IDA Free / Ghidra | All checks | Fully readable -- no obfuscation applied yet. This IS the gap that M1 (build-time obfuscation CLI) exists to close. |
 
 **Baseline to compare against:** time-to-crack on a completely unprotected
@@ -37,9 +39,8 @@ protection -- N3's <0.1% budget is tight.
 - [ ] Running inside a VM (Parallels, VMware) -- common for reviewers/QA
 - [ ] Running under Steam's own overlay
 - [ ] Accessibility software attached (screen reader, input remapper)
-- [ ] Low-end hardware for the timing check (confirm the threshold in
-      `AntiDebugCheck.TimingCheckSuspicious` doesn't trip on a slow machine --
-      this is explicitly called out as untuned in the code comment)
+- [ ] Low-end hardware with the optional timing hint enabled (record diagnostic
+      noise and confirm that it never causes gameplay degradation or termination)
 - [ ] Cold boot / first launch after a Windows Update (slower I/O can affect timing)
 
 ## 3. Performance regression (PRD N1: <2% FPS impact)
@@ -58,10 +59,7 @@ protection -- N3's <0.1% budget is tight.
 - Build-time obfuscation / virtualization effectiveness -- there's nothing to
   red-team here until the CLI packer (M1/M3) exists.
 - Server-side economy validation -- out of v1 scope (PRD non-goals).
-- Memory-dump attacks against the encrypted-asset pipeline once it exists --
-  add a row here once the CLI packer ships (decrypted assets still exist in
-  memory while rendering; this checklist should test for that gap too, not
-  just claim the encryption "solves" asset protection).
+- Detailed GPU/CPU extraction tests against decrypted assets. Bundle encryption exists in the build-support CLI; perform extraction testing against real packaged scenes and record what can be recovered from memory.
 
 ## Recording results
 

@@ -1,29 +1,46 @@
 #pragma once
-
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
+#include "Async/Future.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "GameShieldSubsystem.generated.h"
 
+UENUM(BlueprintType)
+enum class EGameShieldCheckStatus : uint8 { Clean, TamperDetected, Diagnostic, Misconfigured, Missing, Unreadable, Unsupported };
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameShieldTamperDetected, const FString&, Reason);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameShieldCheckReported, EGameShieldCheckStatus, Status, const FString&, Reason);
 
-/**
- * Game-code-facing half of GameShield: bind OnTamperDetected to your own
- * soft-degrade response (disable online play, flag a save, etc.) and run the
- * module-integrity check against the allow-list in UGameShieldSettings.
- */
+struct FGameShieldIntegrityResult
+{
+    EGameShieldCheckStatus Status = EGameShieldCheckStatus::Clean;
+    FString Reason;
+    TMap<FString, FString> Baseline;
+};
+
+/** Owns recurring checks, background hashing, and the shared response policy. */
 UCLASS()
 class GAMESHIELD_API UGameShieldSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
-
 public:
-    UPROPERTY(BlueprintAssignable, Category = "GameShield")
-    FOnGameShieldTamperDetected OnTamperDetected;
-
-    /** Hashes the configured modules and compares against the baseline recorded on first call. See the integrity-check caveat in the Unity plugin's IntegrityCheck.cs -- the same limitation applies: this is not a substitute for a build-time signed manifest. */
-    UFUNCTION(BlueprintCallable, Category = "GameShield")
-    bool RunIntegrityCheck(FString& OutReason);
-
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    virtual void Deinitialize() override;
+    UPROPERTY(BlueprintAssignable, Category = "GameShield") FOnGameShieldTamperDetected OnTamperDetected;
+    UPROPERTY(BlueprintAssignable, Category = "GameShield") FOnGameShieldCheckReported OnCheckReported;
+    UPROPERTY(BlueprintReadOnly, Category = "GameShield") EGameShieldCheckStatus LastIntegrityStatus = EGameShieldCheckStatus::Misconfigured;
+    UPROPERTY(BlueprintReadOnly, Category = "GameShield") FString LastIntegrityReason;
+    /** Manual synchronous check. Recurring checks run automatically on a worker. */
+    UFUNCTION(BlueprintCallable, Category = "GameShield") bool RunIntegrityCheck(FString& OutReason);
 private:
+    FTSTicker::FDelegateHandle TickerHandle;
+    TFuture<FGameShieldIntegrityResult> PendingCheck;
     TMap<FString, FString> Baseline;
+    FString Root;
+    FString ManifestError;
+    bool bManifestLoaded = false;
+    double NextCheckTime = 0;
+    bool Tick(float DeltaTime);
+    void RunAntiDebug();
+    void Report(EGameShieldCheckStatus Status, const FString& Reason);
+    FGameShieldIntegrityResult CheckSynchronously() const;
 };

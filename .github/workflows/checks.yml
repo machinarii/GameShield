@@ -1,0 +1,37 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Runtime source checks
+        run: dotnet run --project ci/standalone/GameShield.Checks.csproj -c Release
+      - name: CLI integration and independent crypto checks
+        run: python ci/test_tool.py
+      - name: Compile native Windows branch
+        shell: bash
+        run: dotnet build ci/standalone/GameShield.Checks.csproj -c Release -p:DefineConstants=UNITY_STANDALONE_WIN -o "$RUNNER_TEMP/gameshield-native-compile"
+  engine-builds:
+    if: ${{ vars.GAMESHIELD_ENGINE_CI == 'true' }}
+    runs-on: [self-hosted, Windows, X64, gameshield-engines]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unity tests and Unreal plugin build
+        shell: pwsh
+        run: ./ci/build-engines.ps1 -UnityEditor $env:UNITY_EDITOR_PATH -UnrealRoot $env:UNREAL_ENGINE_ROOT -UnrealTestProject $env:GAMESHIELD_UNREAL_TEST_PROJECT

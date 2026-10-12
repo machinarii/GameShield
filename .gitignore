@@ -2,3 +2,17 @@
 # compiled output and transient test-run files are not.
 research/simulated-binaries/*.exe
 research/simulated-binaries/antidebug_result.txt
+
+# Local archives, caches, generated build output, and private build keys.
+*.zip
+**/bin/
+**/obj/
+**/Library/
+**/Temp/
+**/Logs/
+**/TestResults/
+.ruff_cache/
+__pycache__/
+.gameshield-keys/
+*.pem
+bundle-keys.json

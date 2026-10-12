@@ -1,13 +1,14 @@
 {
   "FileVersion": 3,
-  "Version": 1,
-  "VersionName": "0.1.0",
+  "Version": 2,
+  "VersionName": "0.2.0",
   "FriendlyName": "GameShield",
-  "Description": "Runtime anti-tamper checks (anti-debug, integrity, signed saves, asset decryption) for PC packaged builds. Defensive tool for protecting your own shipped game. No kernel-mode component.",
+  "Description": "Runtime anti-tamper checks (anti-debug, integrity, signed saves) for PC packaged builds. Defensive tool for protecting your own shipped game. No kernel-mode component.",
   "Category": "Security",
   "CreatedBy": "game-shield project",
   "EnabledByDefault": true,
   "CanContainContent": false,
+  "SupportedTargetPlatforms": ["Win64"],
   "Modules": [
     {
       "Name": "GameShield",

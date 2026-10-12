@@ -13,7 +13,7 @@ counts with six mutation kinds (bit flip, byte flip, truncate, append
 garbage, byte swap, zero a region).
 
 **Result, 2026-10-09, seeds as in script, 100 → 1,000 → 10,000 trials per
-engine, ~232,000 total mutation attempts across both engines:**
+engine, 133,079 total mutation attempts across both engines:**
 
 | Generation | Trials/engine | Mutations tested (both engines) | Round-trip failures | Wrong-key false accepts | Missed tampers | Catch rate |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -21,16 +21,11 @@ engine, ~232,000 total mutation attempts across both engines:**
 | 2 | 1,000 | 11,989 | 0 | 0 | 0 | 100% |
 | 3 | 10,000 | 119,893 | 0 | 0 | 0 | 100% |
 
-Zero missed tampers is the expected result for a correctly implemented
-HMAC construction — it's a sanity check that the *implementation* matches
-the *algorithm*, not evidence the algorithm itself is exotic or novel
-(HMAC's tamper-detection property is a standard, proven cryptographic
-guarantee, not something this project invented). What this run actually
-rules out: an implementation bug (e.g. a comparison that isn't constant-time
-circuit-equivalent, an off-by-one in the MAC-length check, byte-order
-mismatch between sign/verify) that would make the construction look secure
-but fail on real tampering. None found in ~232k attempts across 3
-escalating generations.
+These runs validate the separate Python models of the save algorithms. They
+exercise HMAC mutation rejection but cannot rule out defects in the shipped
+C# or C++ helpers, their file I/O, or generated engine binaries. They also
+cannot establish constant-time execution in either plugin. Actual-source
+checks now live in `ci/standalone/`; engine tests remain necessary.
 
 **What this does NOT test:** key management (where the key comes from,
 whether it's extractable from a running process), or anything about
@@ -84,8 +79,8 @@ real test behind it, not just an assertion in a code comment.
 
 ## Honest summary
 
-Both simulations did their job: the crypto fuzzing found zero implementation
-bugs in ~232k adversarial mutation attempts, and the Wine probe gave a real,
+The crypto fuzzing found zero missed mutations in its Python algorithm models
+across 133,079 mutation attempts, and the Wine probe gave a real,
 non-mocked confirmation that the layered anti-debug design behaves as
 intended against an actual debugger attach. Neither result, individually or
 together, supports "bulletproof" — they support "these two specific

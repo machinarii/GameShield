@@ -5,7 +5,7 @@ implements it, since this container has no Unity/Unreal/engine runtime to
 compile and run real binaries against. Two "simulated binaries," matching the
 actual code shipped in runtime-sdk/:
 
-  - unity_profile:  HMAC-SHA256 over (mac || payload), as in SecureSave.cs
+  - unity_profile:  HMAC-SHA256 over payload; file format (mac || payload), as in SecureSave.cs
   - unreal_profile: HMAC-SHA1 via a manual RFC 2104 construction over
                      FSHA1, as in SecureSaveLibrary.cpp
 
@@ -168,7 +168,7 @@ def main():
     all_runs = []
     for generation, trials in enumerate(trial_schedule, start=1):
         for profile_name in PROFILES:
-            res = run_profile(profile_name, trials, seed=1000 * generation + hash(profile_name) % 97)
+            res = run_profile(profile_name, trials, seed=1000 * generation + {"unity_profile": 82, "unreal_profile": 66}[profile_name])
             res["generation"] = generation
             total_mutations_tested = sum(res["mutation_counts"].values())
             caught = total_mutations_tested - len(res["missed_tampers"])

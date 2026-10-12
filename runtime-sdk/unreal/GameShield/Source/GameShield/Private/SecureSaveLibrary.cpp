@@ -1,6 +1,7 @@
 #include "SecureSaveLibrary.h"
 #include "Misc/FileHelper.h"
 #include "Misc/SecureHash.h"
+#include "GameShieldCrypto.h"
 
 static constexpr int32 ShaBlockSize = 64;
 static constexpr int32 MacLength = 20; // SHA-1 output size
@@ -48,19 +49,22 @@ void USecureSaveLibrary::ComputeHmacSha1(const TArray<uint8>& Key, const TArray<
 
 bool USecureSaveLibrary::SaveSignedBytes(const FString& FilePath, const TArray<uint8>& Payload, const TArray<uint8>& Key)
 {
+    if (Key.Num() < 16 || Payload.Num() > 64 * 1024 * 1024) return false;
     uint8 Mac[MacLength];
     ComputeHmacSha1(Key, Payload, Mac);
 
     TArray<uint8> Out;
     Out.Append(Mac, MacLength);
     Out.Append(Payload);
-    return FFileHelper::SaveArrayToFile(Out, *FilePath);
+    return GameShieldCrypto::WriteAtomic(FilePath, Out);
 }
 
 bool USecureSaveLibrary::LoadVerifiedBytes(const FString& FilePath, const TArray<uint8>& Key, TArray<uint8>& OutPayload)
 {
+    OutPayload.Reset();
+    if (Key.Num() < 16) return false;
     TArray<uint8> Raw;
-    if (!FFileHelper::LoadFileToArray(Raw, *FilePath)) return false;
+    if (!GameShieldCrypto::ReadBounded(FilePath, 64 * 1024 * 1024 + MacLength, Raw)) return false;
     if (Raw.Num() < MacLength) return false;
 
     TArray<uint8> StoredMac(Raw.GetData(), MacLength);

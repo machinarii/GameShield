@@ -8,8 +8,9 @@
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
-  "allowUnsafeCode": true,
+  "allowUnsafeCode": false,
   "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
   "precompiledReferences": [ "nunit.framework.dll" ],
-  "autoReferenced": true
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
 }

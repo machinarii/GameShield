@@ -1,49 +1,30 @@
-# Testing & CI
+# Build and validation
 
-Three kinds of testing, three different cadences:
+The default GitHub workflow runs on Ubuntu and Windows with .NET 8 and Python 3.12. It compiles the Unity runtime sources against a small host facade, executes failure and crypto checks, tests the build-support CLI, and compiles the Windows P/Invoke branch. OpenSSL independently verifies the CLI's RSA signatures and AES-CTR ciphertext.
 
-| Kind | Where | Run when | Docs |
-| --- | --- | --- | --- |
-| Unit tests (crypto correctness) | `runtime-sdk/unity/.../Tests/`, `runtime-sdk/unreal/.../Private/Tests/` | Every commit (CI) | below |
-| Red-team / false-positive protocol | manual + scripted, against a built game | Every milestone exit, every beta build | `research/red-team-checklist.md` |
-| Performance benchmark | manual, against a built game | Every milestone exit, every beta build | `research/red-team-checklist.md` §3 |
-
-## Unit tests
-
-**Unity:** `com.gameshield.runtime/Tests/Runtime/SecureSaveTests.cs` runs under
-the Unity Test Framework (Window > General > Test Runner). No engine
-dependency in this test class, so it also runs via `dotnet test` if you pull
-the file into a standalone NUnit project. Covers: round-trip verification,
-single-byte tamper detection, wrong-key rejection, truncated-file handling,
-missing-file handling, empty-payload edge case.
-
-**Unreal:** `Source/GameShield/Private/Tests/SecureSaveLibraryTests.cpp`
-(gated behind `WITH_DEV_AUTOMATION_TESTS`, so it only builds in Development/
-Debug editor builds, not Shipping). Run via Window > Developer Tools >
-Session Frontend > Automation, filter `GameShield`, or headlessly:
-
-```
-UnrealEditor-Cmd.exe <project>.uproject -ExecCmds="Automation RunTests GameShield; Quit" -unattended -nullrhi
+```sh
+dotnet run --project ci/standalone/GameShield.Checks.csproj -c Release
+python ci/test_tool.py
 ```
 
-Same three cases as the Unity tests, so a fix made in one engine's plugin
-has a parallel test to update in the other.
+The source harness covers known-answer HMAC vectors, interrupted writes, save limits, signed-manifest failures, path validation, bundle authentication, response policy, and the coroutine's real-time wait. Its Unity facade substitutes engine APIs only. It does not establish engine serialization, actual coroutine scheduling, native Windows debugger behavior, or IL2CPP compatibility.
 
-## What's not automated yet
+## Engine checks
 
-The red-team checklist (`research/red-team-checklist.md`) is manual for now
--- "attach a debugger and time how long it takes to patch" doesn't reduce to
-a CI assertion. If a step there becomes scriptable (e.g. driving x64dbg via
-its Python API to automate the IsDebuggerPresent-patch timing), it can move
-into this folder as an actual script; until then, treat the checklist as the
-process, not a backlog of untested features.
+On a Windows machine with Unity and Unreal installed:
 
-## Suggested CI wiring (not yet implemented)
+```powershell
+./ci/build-engines.ps1 -UnityEditor 'C:/Unity/Editor/Unity.exe' -UnrealRoot 'C:/Unreal/UE_5.4'
+```
 
-- Unity: `Unity -batchmode -runTests -testPlatform PlayMode` on each PR,
-  failing the build on any red result.
-- Unreal: the `UnrealEditor-Cmd` automation command above, same trigger.
-- Neither the red-team checklist nor the performance benchmark belongs in
-  per-PR CI (both need a full packaged build and, for the benchmark, stable
-  hardware) -- run those on a milestone/release cadence instead (see
-  MILESTONES.md).
+The script creates a temporary Unity test project, installs the local package and Unity Test Framework, runs EditMode tests, and builds the Unreal plugin through RunUAT. It fails if Unity produces no test results or the Unreal build fails. Test output stays in the temporary directory printed by the script.
+
+To run Unreal automation too, supply `-UnrealTestProject C:/Tests/GameShieldHost.uproject`. That host must already contain and compile the current plugin. The script checks the exported automation report and fails if no tests ran. The script does not overwrite an existing host project.
+
+The optional GitHub engine job requires repository variable `GAMESHIELD_ENGINE_CI=true` and a self-hosted Windows runner labelled `gameshield-engines`. Configure `UNITY_EDITOR_PATH`, `UNREAL_ENGINE_ROOT`, and optionally `GAMESHIELD_UNREAL_TEST_PROJECT` on that runner. Engine jobs remain skipped until this licensed runner is configured.
+
+## Release evidence
+
+Use [the red-team protocol](../research/red-team-checklist.md) against packaged builds on native Windows. Measure false positives and frame-time spikes as well as average FPS. Model fuzz results and host-facade checks do not satisfy the milestone performance or false-positive exit criteria.
+
+The Python fuzz script is a separate algorithm-model check. It uses stable profile seeds; it does not execute the plugin implementations. Running it replaces `research/simulated-binaries/results.json`, so preserve dated results separately for regression history.

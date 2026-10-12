@@ -2,143 +2,109 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 namespace GameShield
 {
-    /// <summary>
-    /// Hashes the on-disk bytes of configured assemblies and compares against a
-    /// baseline. Two modes:
-    ///
-    ///  - Manifest mode (preferred): a JSON file of {"fileName": "base64sha256"}
-    ///    written at build time (by the game-shield CLI packer once it exists --
-    ///    see MILESTONES.md M1/M3) and loaded via LoadBaselineFromManifest. A
-    ///    build tampered with before first run is caught immediately.
-    ///  - Session fallback (used only if no manifest is loaded): records the
-    ///    first hash seen and compares later ones against it. This only catches
-    ///    tampering that happens *after* the game has already started -- it is
-    ///    weaker than manifest mode, and we log that loudly on every check cycle
-    ///    (not once) so it can't be silently relied on by accident.
-    /// </summary>
+    /// <summary>Checks explicit build-relative disk artifacts against an RSA-signed SHA-256 manifest.</summary>
     public static class IntegrityCheck
     {
-        private static readonly Dictionary<string, string> _baseline = new Dictionary<string, string>();
+        private static readonly object Gate = new object();
+        private static Dictionary<string, string> _baseline = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static bool _manifestLoaded;
+        private static CheckResult _initialization = new CheckResult(CheckStatus.Misconfigured, "integrity-not-initialized");
+        public static CheckResult Initialization { get { lock (Gate) return _initialization; } }
 
-        /// <summary>
-        /// Call once at startup, before the first RunChecksOnce, with the path to
-        /// a manifest written by the build pipeline. Returns false (and stays in
-        /// session-fallback mode) if the file is missing or malformed.
-        /// </summary>
-        public static bool LoadBaselineFromManifest(string manifestPath)
+        public static void Reset()
         {
-            _manifestLoaded = false;
-            if (!File.Exists(manifestPath)) return false;
-
-            try
+            lock (Gate)
             {
-                string json = File.ReadAllText(manifestPath);
-                var entries = JsonUtility.FromJson<ManifestWrapper>(json);
-                if (entries?.files == null || entries.files.Length == 0) return false;
-
-                _baseline.Clear();
-                foreach (var entry in entries.files)
-                {
-                    _baseline[entry.fileName] = entry.sha256Base64;
-                }
-                _manifestLoaded = true;
-                return true;
+                _baseline.Clear(); _manifestLoaded = false;
+                _initialization = new CheckResult(CheckStatus.Misconfigured, "integrity-not-initialized");
             }
-            catch (Exception e)
+        }
+
+        [Obsolete("Unsigned manifests are rejected. Supply signature and trusted RSA public parameters.")]
+        public static bool LoadBaselineFromManifest(string manifestPath) { Reset(); return false; }
+
+        public static bool LoadBaselineFromManifest(string manifestPath, string signaturePath,
+            string modulusBase64, string exponentBase64)
+        {
+            lock (Gate)
             {
-                Debug.LogWarning($"[GameShield] failed to parse integrity manifest at {manifestPath}: {e.Message}");
-                return false;
+                _baseline.Clear(); _manifestLoaded = false;
+                _initialization = new CheckResult(CheckStatus.Misconfigured, "integrity-manifest-invalid");
+                try
+                {
+                    byte[] json = RuntimeFiles.ReadBounded(manifestPath, 1024 * 1024);
+                    byte[] signature = RuntimeFiles.ReadBounded(signaturePath, 1024);
+                    byte[] modulus = Convert.FromBase64String(modulusBase64);
+                    byte[] exponent = Convert.FromBase64String(exponentBase64);
+                    if (modulus.Length < 256 || modulus.Length > 512 || exponent.Length == 0 || exponent.Length > 4) return false;
+                    using var rsa = RSA.Create();
+                    rsa.ImportParameters(new RSAParameters { Modulus = modulus, Exponent = exponent });
+                    if (!rsa.VerifyData(json, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) return false;
+                    var manifest = JsonUtility.FromJson<ManifestWrapper>(new UTF8Encoding(false, true).GetString(json));
+                    if (manifest == null || manifest.version != 1 || manifest.files == null || manifest.files.Length == 0) return false;
+                    var candidate = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var entry in manifest.files)
+                    {
+                        if (entry == null || entry.fileName == null || entry.sha256Base64 == null) return false;
+                        RuntimeFiles.Resolve(Path.GetTempPath(), entry.fileName);
+                        if (Convert.FromBase64String(entry.sha256Base64).Length != 32 || candidate.ContainsKey(entry.fileName)) return false;
+                        candidate.Add(entry.fileName, entry.sha256Base64);
+                    }
+                    _baseline = candidate; _manifestLoaded = true; _initialization = CheckResult.Clean;
+                    return true;
+                }
+                catch (Exception e) when (e is InvalidDataException || e is IOException || e is UnauthorizedAccessException || e is ArgumentException ||
+                                          e is FormatException || e is CryptographicException)
+                { return false; }
+            }
+        }
+
+        /// <summary>Thread-safe; no Unity API is used during hashing. Disk checks do not detect memory patches.</summary>
+        public static CheckResult Evaluate(string root, string[] relativePaths, bool diagnosticSessionBaseline = false)
+        {
+            lock (Gate)
+            {
+                if (relativePaths == null || relativePaths.Length == 0)
+                    return new CheckResult(CheckStatus.Misconfigured, "integrity-empty-allow-list");
+                if (!_manifestLoaded && !diagnosticSessionBaseline) return _initialization;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string name in relativePaths)
+                {
+                    try
+                    {
+                        string path = RuntimeFiles.Resolve(root, name);
+                        if (!seen.Add(name)) return new CheckResult(CheckStatus.Misconfigured, "integrity-duplicate-path");
+                        if (_manifestLoaded && !_baseline.ContainsKey(name))
+                            return new CheckResult(CheckStatus.Misconfigured, "integrity-manifest-missing-entry:" + name);
+                        if (!File.Exists(path)) return new CheckResult(CheckStatus.Missing, "integrity-file-missing:" + name);
+                        using var sha = SHA256.Create();
+                        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        string hash = Convert.ToBase64String(sha.ComputeHash(stream));
+                        if (!_baseline.TryGetValue(name, out string expected)) _baseline.Add(name, hash);
+                        else if (!string.Equals(hash, expected, StringComparison.Ordinal))
+                            return new CheckResult(_manifestLoaded ? CheckStatus.TamperDetected : CheckStatus.Diagnostic, "integrity-mismatch:" + name);
+                    }
+                    catch (ArgumentException) { return new CheckResult(CheckStatus.Misconfigured, "integrity-invalid-path:" + name); }
+                    catch (IOException) { return new CheckResult(CheckStatus.Unreadable, "integrity-file-unreadable:" + name); }
+                    catch (UnauthorizedAccessException) { return new CheckResult(CheckStatus.Unreadable, "integrity-file-unreadable:" + name); }
+                }
+                return _manifestLoaded ? CheckResult.Clean : new CheckResult(CheckStatus.Diagnostic, "integrity-session-baseline-only");
             }
         }
 
         public static bool IsSuspicious(GameShieldConfig config, out string reason)
         {
-            reason = null;
-
-            if (!_manifestLoaded)
-            {
-                Debug.LogWarning("[GameShield] IntegrityCheck has no build-time manifest loaded -- " +
-                    "running in session-fallback mode, which only catches tampering that happens " +
-                    "AFTER this process started. Call IntegrityCheck.LoadBaselineFromManifest at " +
-                    "startup once your build pipeline writes one.");
-            }
-
-            foreach (var assemblyFileName in config.protectedAssemblyNames)
-            {
-                string path = ResolveAssemblyPath(assemblyFileName);
-                if (path == null || !File.Exists(path)) continue;
-
-                string hash = HashFile(path);
-
-                if (!_baseline.TryGetValue(assemblyFileName, out string expected))
-                {
-                    if (_manifestLoaded)
-                    {
-                        // The manifest didn't mention this file -- that's a config
-                        // error (it's in protectedAssemblyNames but not the
-                        // manifest), not a tamper signal. Flag it distinctly.
-                        reason = $"integrity-manifest-missing-entry:{assemblyFileName}";
-                        return true;
-                    }
-                    // Session fallback: record and move on.
-                    _baseline[assemblyFileName] = hash;
-                    continue;
-                }
-
-                if (!string.Equals(hash, expected, StringComparison.Ordinal))
-                {
-                    reason = $"integrity-mismatch:{assemblyFileName}";
-                    return true;
-                }
-            }
-
-            return false;
+            var result = Evaluate(Path.GetDirectoryName(Application.dataPath), config.protectedAssemblyNames?.ToArray(), config.allowDiagnosticSessionBaseline);
+            reason = result.Reason;
+            return result.CanRespond;
         }
 
-        private static string HashFile(string path)
-        {
-            using var sha256 = SHA256.Create();
-            using var stream = File.OpenRead(path);
-            byte[] hash = sha256.ComputeHash(stream);
-            return Convert.ToBase64String(hash);
-        }
-
-        private static string ResolveAssemblyPath(string fileName)
-        {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                try
-                {
-                    if (!string.IsNullOrEmpty(asm.Location) &&
-                        string.Equals(Path.GetFileName(asm.Location), fileName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return asm.Location;
-                    }
-                }
-                catch (NotSupportedException)
-                {
-                    // Dynamic assemblies have no Location; skip.
-                }
-            }
-            return null;
-        }
-
-        [Serializable]
-        private class ManifestEntry
-        {
-            public string fileName;
-            public string sha256Base64;
-        }
-
-        [Serializable]
-        private class ManifestWrapper
-        {
-            public ManifestEntry[] files;
-        }
+        [Serializable] private class ManifestEntry { public string fileName; public string sha256Base64; }
+        [Serializable] private class ManifestWrapper { public int version; public ManifestEntry[] files; }
     }
 }
