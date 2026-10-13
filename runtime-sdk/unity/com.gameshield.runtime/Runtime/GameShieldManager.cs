@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -42,7 +41,7 @@ namespace GameShield
         public void Begin(GameShieldConfig config)
         {
             _config = config;
-            _root = Path.GetDirectoryName(Application.dataPath);
+            _root = IntegrityCheck.GetBuildRoot();
             if (!config.ValidateIntervals())
             {
                 Report(new CheckResult(CheckStatus.Misconfigured, "invalid-check-intervals")); return;

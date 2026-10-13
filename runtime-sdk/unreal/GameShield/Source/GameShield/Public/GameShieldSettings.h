@@ -43,7 +43,7 @@ public:
     UPROPERTY(EditAnywhere, config, Category = "Checks")
     TArray<FString> ProtectedModuleNames;
 
-    /** Empty means the packaged project directory. Override for a different install layout. */
+    /** Empty means the packaged project directory on Windows, or the app parent on macOS. Override for a different install layout. */
     UPROPERTY(EditAnywhere, config, Category = "Checks") FString IntegrityRootDirectory;
     UPROPERTY(EditAnywhere, config, Category = "Checks") FString ManifestRelativePath = TEXT("gameshield-manifest.json");
     UPROPERTY(EditAnywhere, config, Category = "Checks") FString ManifestModulusBase64;

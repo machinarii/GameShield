@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +24,20 @@ jobs:
         run: dotnet run --project ci/standalone/GameShield.Checks.csproj -c Release
       - name: CLI integration and independent crypto checks
         run: python ci/test_tool.py
+      - name: Build universal macOS native library
+        if: runner.os == 'macOS'
+        run: ./ci/build-native-macos.sh
+      - name: Exercise native macOS APIs
+        if: runner.os == 'macOS'
+        env:
+          GAMESHIELD_NATIVE_LIBRARY: ${{ github.workspace }}/runtime-sdk/unity/com.gameshield.runtime/Runtime/Plugins/macOS/libgameshield_native.dylib
+        run: dotnet run --project ci/macos-native/Checks.csproj -c Release
+      - name: Upload universal macOS library
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gameshield-macos-universal
+          path: runtime-sdk/unity/com.gameshield.runtime/Runtime/Plugins/macOS/libgameshield_native.dylib
       - name: Compile native Windows branch
         shell: bash
         run: dotnet build ci/standalone/GameShield.Checks.csproj -c Release -p:DefineConstants=UNITY_STANDALONE_WIN -o "$RUNNER_TEMP/gameshield-native-compile"

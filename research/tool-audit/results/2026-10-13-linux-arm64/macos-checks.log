@@ -1,0 +1,38 @@
+PASS Save matches RFC 4231 HMAC-SHA256 known answer
+PASS Save replacement preserves format and new payload
+PASS Interrupted atomic write preserves last good file
+PASS Invalid save reads always clear output
+PASS Save size bound is checked before allocation
+PASS Save empty payload and invalid key contracts
+PASS Signed manifest detects artifact mismatch
+PASS Editing manifest and file cannot forge signature
+PASS Invalid manifest reload clears trusted state
+PASS Wrong manifest key rejected
+PASS Signed malformed, duplicate, and invalid-hash manifests rejected
+PASS Missing files, uncovered entries, empty lists are explicit
+PASS Diagnostic fallback never creates actionable detection
+PASS Mac manifests live outside app signing seal
+PASS Path traversal and linked artifacts rejected
+PASS Bundles round-trip empty and partial AES blocks
+PASS Bundles authenticate header, ciphertext, and tag
+PASS Bundle size, format, and key validation
+PASS Intervals reject zero, reversed, NaN, and infinity
+PASS Weak hints and configuration failures cannot terminate
+PASS Failing callback does not bypass termination
+PASS Check loop schedules with realtime wait
+PASS Background integrity result returns to loop
+23/23 checks passed (actual runtime sources; Unity host facade).
+PASS unattached process is clean
+PASS Unity macOS native debugger bridge
+PASS native SHA256 known answer
+PASS native empty SHA256
+PASS Apple Security verifies .NET RSA signature
+PASS changed signed message rejected
+PASS modified signature rejected
+PASS wrong public key rejected
+PASS native RSA 3072 interoperability
+PASS native RSA 4096 interoperability
+PASS native atomic replacement
+PASS failed replacement preserves existing file
+PASS native symlink detection
+13 macOS native checks passed.

@@ -5,6 +5,16 @@ namespace GameShield
 {
     internal static class RuntimeFiles
     {
+        internal static string BuildRoot(string dataPath, bool macPlayer)
+        {
+            string parent = Path.GetDirectoryName(Path.GetFullPath(dataPath)) ??
+                throw new ArgumentException("Game data must have a parent directory.", nameof(dataPath));
+            // Keep signed sidecars outside the app seal so final app signing and
+            // manifest generation do not change one another's protected bytes.
+            return macPlayer ? Path.GetDirectoryName(parent) ??
+                throw new ArgumentException("Mac app must have a parent directory.", nameof(dataPath)) : parent;
+        }
+
         internal static string Resolve(string root, string relative)
         {
             if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative) || relative.Contains("\\") || relative.Contains(":"))

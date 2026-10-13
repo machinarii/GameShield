@@ -1,0 +1,25 @@
+===Cpp2IL by Samboy063===
+A Tool to Reverse Unity's "il2cpp" Build Process.
+
+[Warn] [Program] NO_COLOR set, disabling ANSI color codes as you requested.
+[Info] [Program] Running on Unix
+[Warn] [Program] Using force options, I sure hope you know what you're doing!
+[Info] [Library] Initializing Metadata...
+[Info] [Library] 	Using actual IL2CPP Metadata version 24.5
+[Info] [Library] Initialized Metadata in 102ms
+[Info] [Library] Searching Binary for Required Data...
+[Info] [Library] Got Binary codereg: 0x180874C40, metareg: 0x180878330 in 144ms.
+[Info] [Library] Initializing Binary...
+[Info] [Library] Initialized Binary in 53ms
+[Info] [Library] Mapping Globals...OK (3ms)
+[Info] [Library] Mapping pointers to Il2CppMethodDefinitions...Processed 17406 OK (5ms)
+[Info] [Program] Building assemblies...This may take some time.
+[Info] [Program] Finished Building Assemblies in 158ms
+[Info] [Program] Fixing up explicit overrides. Any warnings you see here aren't errors - they usually indicate improperly stripped or obfuscated types, but this is not a big deal. This should only take a second...
+[Info] [Program] Fixup complete (16ms)
+[Info] [Program] Running Scan for Known Functions...
+[Info] [Program] Applying type, method, and field attributes for 42 assemblies...This may take a couple of seconds
+[Info] [Program] Finished Applying Attributes in 307ms
+[Info] [Harmony] Patching Cecil for better error messages...
+[Info] [Program] Saving 42 assemblies to /tmp/game-shield-tool-audit/reproducible-run/cpp2il-control...
+[Info] [Program] Done.

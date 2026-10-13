@@ -11,3 +11,9 @@ Validation completed in the development workspace: the CLI builds without warnin
 Unity and Unreal engines are not installed in this workspace. Native builds, Unity serialization/lifecycle, actual Windows API calls, Unreal CNG execution, and IL2CPP behavior remain unverified. Engine test cases and a build script are included; the optional CI engine job requires a configured licensed Windows runner. Performance and false-positive milestone criteria remain unmeasured. Runtime checks cannot establish that a game is unbreakable.
 
 The save format still needs a version/key identifier and an explicit migration policy before changing keys or unifying engine formats. Bundle loading is bounded but still allocates ciphertext and plaintext buffers; performance and memory require packaged-game measurements. No telemetry transport, executable packer, obfuscation pass, or automatic Addressables provider was added.
+
+## macOS and tool audit in 0.3
+
+The user added macOS runtime support. A shared universal native helper provides debugger queries, SHA-256, Apple Security RSA verification, atomic replacement, and symlink detection. Unity imports this helper; Unreal compiles the same source and links Apple frameworks. Native APIs pass 13 checks on the macOS test host. The source harness now has 23 checks, including Mac manifest layout outside the app signing seal.
+
+Actual AssetRipper and AssetStudio parser tests recovered assets from plaintext controls but no mesh/texture from the encrypted disk fixture; decryption restored extractability. Il2CppDumper and Cpp2IL restored metadata/assemblies before and after manifest signing. These are measured limits of the current pipeline; code obfuscation and live loader resistance remain pending. See the tool-audit report for fixture hashes, tool versions, and untested/out-of-scope entries.

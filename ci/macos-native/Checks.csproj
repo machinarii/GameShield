@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+    <DefineConstants>UNITY_STANDALONE_OSX</DefineConstants><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../runtime-sdk/unity/com.gameshield.runtime/Runtime/CheckResult.cs" Link="CheckResult.cs" />
+    <Compile Include="../../runtime-sdk/unity/com.gameshield.runtime/Runtime/AntiDebugCheck.cs" Link="AntiDebugCheck.cs" />
+  </ItemGroup>
+</Project>

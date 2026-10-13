@@ -1,86 +1,65 @@
-# GameShield
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="GameShield: encrypt selected game assets, authenticate them, then load them in Unity or Unreal on Windows and macOS" width="100%">
+</p>
 
-GameShield is an anti-tamper and asset-protection toolkit for developers protecting their own Windows x64 games. It is designed to prevent casual ripping of meshes, textures, materials, animations, and other game assets from shipped builds and binary asset archives, and to raise the cost of reverse engineering and modification.
+<h1 align="center">GameShield</h1>
+<p align="center">Anti-tamper and asset protection for Unity and Unreal Engine 5.</p>
+<p align="center">Prototype 0.3 · Windows x64 · macOS Apple silicon + Intel</p>
 
-Asset protection keeps selected packaged assets encrypted on disk and decrypts them when the game loads them. Unity uses the included CLI and authenticated AssetBundle loader; Unreal uses the engine's packaging encryption settings. Protection requires encrypting the assets and configuring the matching load path. Adding the runtime plugin alone does not protect every asset or arbitrary data embedded in an executable. Decrypted assets and client-held keys can still be recovered from a running game.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-protection-works">Architecture</a> ·
+  <a href="#tested-against-real-tools">Test results</a> ·
+  <a href="#extraction-and-modding-tools">Tool coverage</a> ·
+  <a href="#engine-integration">Integration</a> ·
+  <a href="#limits-and-roadmap">Limits</a>
+</p>
 
-The project contains Unity and Unreal Engine 5 runtime plugins, a .NET build-support CLI, and checks for the runtime source and generated files.
+GameShield is designed to prevent casual ripping of meshes, textures, materials, animations, and other assets from shipped game builds and binary asset archives. It encrypts selected assets, authenticates protected files, and gives game code conservative responses to confirmed tamper signals.
 
-The runtime verifies signed artifact manifests, authenticates save files, and checks debugger attachment. Unity also loads authenticated encrypted AssetBundles. Checks use real-time intervals and hash files on background workers. Timing and tool-window hints are diagnostic only; confirmed detections use a configurable response that defaults to soft degradation.
+The current prototype protects encrypted Unity AssetBundles against direct static extraction in the recorded fixture tests. Code decompilation remains possible, and decrypted assets remain recoverable. The planned executable packer and obfuscator are still pending.
 
-## Status
+## Why I built GameShield
 
-Version 0.2 is a prototype. The .NET CLI builds, and the source harness passes 22 checks against the Unity runtime source. Seven CLI integration checks independently verify generated signatures and ciphertext using OpenSSL. Unity host APIs are substituted in the source harness. Native Windows engine builds, IL2CPP validation, performance measurements, and false-positive measurements still require engine testing.
+I built GameShield to support indie game developers. I've developed games in the past, and I know how much work goes into their meshes, textures, animations, and worlds. Game developers spend countless hours creating those assets, and I'd hate to see my own work ripped from a build and reused in ways I never intended. This project comes from wanting to give other developers a practical way to protect that investment and make unauthorized extraction harder.
 
-The planned obfuscator and executable packer are not implemented. The current CLI generates signed manifests and encrypts bundles. See [the milestone plan](MILESTONES.md), [threat model](docs/threat-model.md), and [validation instructions](ci/README.md).
+| Protection | What it does | Current implementation |
+| --- | --- | --- |
+| Asset encryption | Keeps selected mesh and texture data encrypted on disk | Authenticated Unity bundles; Unreal uses engine packaging encryption |
+| Signed artifacts | Verifies expected disk hashes against a trusted build key | RSA-signed SHA-256 manifests in both runtime plugins |
+| Save authentication | Rejects edited save payloads and clears invalid output | HMAC helpers with bounded reads and temporary-file replacement |
+| Debugger checks | Reports ordinary debugger attachment | Windows APIs; native macOS `sysctl` helper |
+| Gameplay response | Lets developers respond to confirmed detections | LogOnly, SoftDegrade, or Terminate; weak hints remain diagnostic |
 
-## Build and check
+## Quick start
 
-Install [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Python 3.12 and OpenSSL are needed for the CLI integration checks.
+Install [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Python 3.12 and OpenSSL are needed for the CLI integration checks. macOS native builds also require Xcode Command Line Tools.
 
 ```sh
-dotnet build tools/GameShield.Tool/GameShield.Tool.csproj -c Release
+git clone https://github.com/machinarii/game-shield.git
+cd game-shield
+dotnet build tools/GameShield.Tool -c Release
 dotnet run --project ci/standalone/GameShield.Checks.csproj -c Release
-python ci/test_tool.py
+python3 ci/test_tool.py
 ```
 
-GitHub Actions runs these checks on Ubuntu and Windows. Engine builds use the optional self-hosted Windows job described in [ci/README.md](ci/README.md).
-
-## Generate a signed manifest
-
-Create keys outside the build directory. `keygen` requires a new output directory and creates `signing-private.pem`, `signing-public.json`, and independent `bundle-keys.json`.
+On macOS, build the universal native library before using the Unity package:
 
 ```sh
-dotnet run --project tools/GameShield.Tool -c Release -- keygen --out ../game-shield-private-keys
+./ci/build-native-macos.sh
 ```
 
-Create an allow-list of paths relative to the packaged build root. For a Unity Mono build named `MyGame`, `protected-files.json` might contain:
-
-```json
-["MyGame_Data/Managed/Assembly-CSharp.dll"]
-```
-
-For IL2CPP, choose the native artifact paths in the build you produced, such as `GameAssembly.dll` and `MyGame_Data/il2cpp_data/Metadata/global-metadata.dat`. For Unreal, list the executable and specific DLL paths you want checked. The runtime resolves each configured path separately.
-
-After packaging the final files:
+Generate keys in a new directory outside the shipped build:
 
 ```sh
-dotnet run --project tools/GameShield.Tool -c Release -- manifest \
-  --root ./Build/MyGame \
-  --key ../game-shield-private-keys/signing-private.pem \
-  --allow-list ./protected-files.json
+dotnet run --project tools/GameShield.Tool -c Release -- keygen \
+  --out ../game-shield-private-keys
 ```
 
-This writes `gameshield-manifest.json` and its `.sig` file into the build root. Put the `modulusBase64` and `exponentBase64` values from `signing-public.json` into the runtime configuration before building the game. Distribute the manifest and signature with the game; keep the private signing key in the build environment.
+The CLI creates a private manifest-signing key, public verification parameters, and independent bundle-encryption/authentication keys. Keep the private signing key in your build environment. Supply client keys through your game's own key provider.
 
-## Unity integration
-
-Copy [com.gameshield.runtime](runtime-sdk/unity/com.gameshield.runtime) into your Unity project's `Packages` directory. The package declares Unity 2021.3 as its minimum version; validate your Mono and IL2CPP targets with your installed editor.
-
-1. Create a config asset through `Assets > Create > GameShield > Config`.
-2. Save it as `Assets/Resources/GameShieldConfig.asset`.
-3. Set `protectedAssemblyNames` to the same build-relative paths used in the manifest allow-list.
-4. Fill in `manifestModulusBase64` and `manifestExponentBase64` from the signing public key.
-5. Leave `manifestRelativePath` as `gameshield-manifest.json`, or set an explicit relative path.
-6. Bind `config.onTamperDetected` to your gameplay response. The default policy is `SoftDegrade`.
-
-The build root is the parent of `Application.dataPath`. Checks start automatically, run immediately after a frame for gameplay initialization, and repeat every 20–45 seconds by default. `GameShieldManager.Status` reports the highest-priority result from the current check cycle. Missing or invalid manifests, missing files, and unsupported checks produce explicit statuses without terminating the game. Editor checks are disabled unless `runInEditor` is enabled.
-
-Save bytes with a dedicated, persistent save key supplied by your game:
-
-```csharp
-SecureSave.WriteSignedFile(savePath, payload, saveKey);
-if (SecureSave.TryReadVerifiedFile(savePath, saveKey, out byte[] verified))
-{
-    LoadSave(verified);
-}
-```
-
-Writes use a flushed temporary file and destination replacement. Failed reads return `false` with no payload. Keys require at least 16 bytes; use 32 random bytes. Changing a save key requires migrating existing saves.
-
-## Unity bundle encryption
-
-Encrypt a built bundle using the independent keys generated by `keygen`:
+<details>
+<summary>Encrypt a Unity bundle</summary>
 
 ```sh
 dotnet run --project tools/GameShield.Tool -c Release -- bundle \
@@ -89,35 +68,133 @@ dotnet run --project tools/GameShield.Tool -c Release -- bundle \
   --keys ../game-shield-private-keys/bundle-keys.json
 ```
 
-Supply the encryption and authentication keys through your game's key provider:
+Load it from Unity's main thread with the corresponding keys:
 
 ```csharp
 AssetBundle bundle = await EncryptedAssetBundleLoader.LoadAuthenticatedAsync(
     encryptedBundlePath, encryptionKey, authenticationKey);
 ```
 
-Call this method from Unity's main thread. Authentication is verified before decryption and engine parsing. Existing raw AES-CTR bundles must be re-encrypted into the `GSB1` format; the obsolete unauthenticated loader rejects them. Addressables requires a custom provider to use this path.
+Protection applies to assets encrypted and loaded through this path. Addressables requires a custom provider. Decrypted bytes exist in the running game.
 
-## Unreal integration
+</details>
 
-Copy [GameShield](runtime-sdk/unreal/GameShield) into your project's `Plugins` directory and enable it. In `Project Settings > Plugins > GameShield`, configure `ProtectedModuleNames` with build-relative paths and set the manifest public parameters. `IntegrityRootDirectory` defaults to the packaged project directory; override it if your manifest was generated against a different root.
+<details>
+<summary>Sign a packaged build</summary>
 
-`UGameShieldSubsystem` owns recurring debugger and integrity checks. Get it from your game instance and bind `OnTamperDetected` to the gameplay response. `OnCheckReported` also reports diagnostic and configuration results. `LastIntegrityStatus` and `LastIntegrityReason` expose the latest integrity outcome.
+Create `protected-files.json` with paths relative to your build root. A Windows Unity Mono example:
 
-`USecureSaveLibrary::SaveSignedBytes` and `LoadVerifiedBytes` are Blueprint-callable. Failed loads clear the output array. The existing HMAC-SHA1 save format remains compatible; Unity uses HMAC-SHA256, so the two save formats are distinct. Unreal asset protection uses the engine's packaging encryption settings, described in [ASSET_PROTECTION.md](runtime-sdk/unreal/GameShield/ASSET_PROTECTION.md).
-
-To compile and test with installed Windows engines:
-
-```powershell
-./ci/build-engines.ps1 -UnityEditor 'C:/Unity/Editor/Unity.exe' -UnrealRoot 'C:/Unreal/UE_5.4'
+```json
+["MyGame_Data/Managed/Assembly-CSharp.dll"]
 ```
 
-See [ci/README.md](ci/README.md) for Unreal automation host setup and the optional engine CI job.
+Then generate the manifest after finalizing the protected bytes:
 
-## Protection limits
+```sh
+dotnet run --project tools/GameShield.Tool -c Release -- manifest \
+  --root ./Build/MyGame \
+  --key ../game-shield-private-keys/signing-private.pem \
+  --allow-list ./protected-files.json
+```
 
-An attacker with the game's OS privileges can patch checks, extract client-held keys, and read decrypted assets from memory. Signed manifests authenticate disk hashes; they do not detect arbitrary memory patches or memory dumps. Signed saves permit replay of an older valid save. Client protection does not replace server-side validation for online economies.
+Configure the runtime's public modulus/exponent and the same protected paths. This creates `gameshield-manifest.json` and `.sig`; it authenticates file contents without encrypting or obfuscating code. Mac manifests live beside the `.app`; protected paths include the app name. Sign the app before generating its manifest. [Full integration instructions](docs/integration.md).
 
-Telemetry transport is unimplemented and sends no data. Kernel drivers and server protocol protection are outside this project's scope. Performance and false-positive exit criteria must be measured on native Windows before calling a build beta-ready.
+</details>
 
-[docs/formats.md](docs/formats.md) specifies the manifest, save, and bundle formats and configuration migration from 0.1. [docs/implementation-notes.md](docs/implementation-notes.md) records the changes and validation limits. [research/red-team-checklist.md](research/red-team-checklist.md) contains the packaged-build test protocol.
+## How protection works
+
+```mermaid
+flowchart LR
+    A[Built assets] --> B[Encrypt selected bundles]
+    B --> C[Authenticated ciphertext]
+    C --> D[Runtime verifies MAC]
+    D --> E[Decrypt and load]
+    F[Final disk artifacts] --> G[Build signs SHA-256 manifest]
+    G --> H[Runtime verifies signature and hashes]
+    H --> I[Publish check result]
+    J[Debugger checks] --> I
+    I --> K[Apply configured response]
+```
+
+Unity bundles use AES-256-CTR with an independent HMAC-SHA256 key. The loader authenticates metadata and ciphertext before decryption or engine parsing. Signed manifests verify disk artifacts with a public key; the private key stays in the build system. Unreal uses Windows CNG or Apple's Security framework for manifest verification.
+
+Checks use real-time intervals and background hashing. Missing files, invalid configuration, and weak timing/window hints produce explicit statuses without automatic gameplay penalties. Confirmed debugger attachment or a verified artifact mismatch follows the configured policy, which defaults to SoftDegrade. Editor checks are off by default, and telemetry sends no data.
+
+[Formats and migration](docs/formats.md) · [Threat model](docs/threat-model.md)
+
+## Tested against real tools
+
+A valid Unity 2017.4.37f1 test bundle containing a mesh and texture was tested as plaintext, as an encrypted `GSB1` file, and after decryption through the actual GameShield bundle reader.
+
+| Tool | Plain bundle | Encrypted disk bundle | Recovered plaintext |
+| --- | --- | --- | --- |
+| AssetRipper 2.0.0 | 1 mesh + 1 texture exported | 0 meshes + 0 textures exported | 1 mesh + 1 texture exported |
+| AssetStudio upstream parser | 724-vertex mesh + 2048 × 976 texture recovered | 0 meshes + 0 textures recovered | Same mesh and texture recovered |
+
+This demonstrates resistance to direct static extraction for one bundle and these tool versions. It also demonstrates that recovering plaintext defeats that layer. The AssetStudio test uses its actual parser in a small .NET probe; its Windows GUI and native FBX exporter were not exercised.
+
+A separate Unity 2019.4.34f1 IL2CPP fixture was tested before and after adding a signed manifest:
+
+| Tool | Result after manifest signing | Implication |
+| --- | --- | --- |
+| Il2CppDumper 6.7.46 | Same 4,460,834-byte `dump.cs` recovered | Manifest signing does not hide code metadata |
+| Cpp2IL 2022.0.7 | 42 assemblies and 2,288 metadata files restored | Static IL2CPP restoration remains possible |
+
+These tests exercise the current build-support pipeline on upstream fixtures. They do not substitute for an integrated game, live injection tests, or a full decompiler analysis benchmark. [Recorded results, logs, and reproduction](research/tool-audit/README.md).
+
+## Extraction and modding tools
+
+The design targets unauthorized extraction, analysis, and modification of developers' own games. The table distinguishes measured protections from planned coverage and other-engine examples.
+
+| Tool or framework | Relevant workflow | Current coverage |
+| --- | --- | --- |
+| [AssetRipper](https://github.com/AssetRipper/AssetRipper) | Reconstruct Unity assets into a Unity project | Encrypted-bundle fixture tested; broader versions/builds need evaluation |
+| [AssetStudio](https://github.com/Perfare/AssetStudio) and forks | Explore/export Unity assets, including models | Upstream parser tested; GUI, native FBX export, and forks remain untested |
+| [Il2CppDumper](https://github.com/Perfare/Il2CppDumper) | Recover IL2CPP metadata and assembly representations | Restoration succeeds today; code protection is planned |
+| [Cpp2IL](https://github.com/SamboyCoding/Cpp2IL) | Reverse the IL2CPP compilation pipeline | Metadata/assembly restoration succeeds today; full analysis remains to be evaluated |
+| [BepInEx](https://github.com/BepInEx/BepInEx) | Inject plugins into Unity Mono/IL2CPP and .NET games | Live loader resistance is unimplemented and untested |
+| [MelonLoader](https://github.com/LavaGang/MelonLoader) | Load mods into Unity games | Live loader resistance is unimplemented and untested |
+| [RE-UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) | Inject Lua, generate SDKs, inspect UE4/UE5 properties | UE5 evaluation target; live injection resistance is unimplemented and untested |
+| [Reloaded-II](https://github.com/Reloaded-Project/Reloaded-II) | Modify native x86/x64 games with plugins | Native x64 evaluation target; live injection resistance is unimplemented and untested |
+| [ValveResourceFormat](https://github.com/ValveResourceFormat/ValveResourceFormat) | Browse/extract/decompile Source 2 resources | Source 2 support is outside the current engine scope |
+| [open-goal/jak-project](https://github.com/open-goal/jak-project) | Decompile/recompile Jak and Daxter | Preservation/decompilation example; its platform and formats are outside scope |
+| [N64Recomp](https://github.com/N64Recomp/N64Recomp) | Recompile N64 binaries to C and enable mods | Recompilation example; N64 support is outside scope |
+| [godot-mod-loader](https://github.com/GodotModding/godot-mod-loader) | Modify Godot scripts, scenes, and resources | Godot support is outside the current engine scope |
+| [Archipelago](https://github.com/ArchipelagoMW/Archipelago) / [MultiworldGG](https://github.com/MultiworldGG/MultiworldGG) | Connect game randomizers into multiworld runs | No framework-wide detection or network blocking; game adapters need separate evaluation |
+
+## Engine integration
+
+| Engine | Install | Configure | Gameplay hook |
+| --- | --- | --- | --- |
+| Unity 2021.3+ | Copy `com.gameshield.runtime` into `Packages`; build the native helper for Mac | Create `Resources/GameShieldConfig.asset`; set protected paths and manifest public parameters | `config.onTamperDetected`; inspect `GameShieldManager.Status` |
+| Unreal Engine 5 | Copy `GameShield` into `Plugins` and enable it | Set protected paths, manifest public parameters, and matching integrity root | `UGameShieldSubsystem.OnTamperDetected` and `OnCheckReported` |
+
+Unity and Unreal engine builds remain to be verified on installed engines. Apple silicon/Intel native helper builds and API checks are available independently. For distribution, validate app signing, notarization, and manifest layout together.
+
+[Unity package](runtime-sdk/unity/com.gameshield.runtime) · [Unreal plugin](runtime-sdk/unreal/GameShield) · [Step-by-step integration](docs/integration.md) · [Unreal asset encryption](runtime-sdk/unreal/GameShield/ASSET_PROTECTION.md)
+
+## Validation
+
+| Check | Evidence |
+| --- | --- |
+| Unity runtime source | 23 checks against actual source with substituted engine host APIs |
+| Build-support CLI | 7 integration checks, including independent OpenSSL verification |
+| macOS native layer | 13 API checks; universal arm64/x86_64 library build |
+| Extraction tools | Real AssetRipper/AssetStudio controls and IL2CPP restoration tests |
+| Full engines and live injection | Requires integrated games and installed engines |
+
+GitHub Actions runs source and CLI checks on Ubuntu, Windows, and macOS, with native Mac API checks and a downloadable universal library artifact. Engine jobs use an optional licensed self-hosted runner. [Build and CI instructions](ci/README.md).
+
+## Limits and roadmap
+
+Client-held keys, decrypted assets, and verification code remain accessible to an attacker controlling the game process. Disk hashes do not detect arbitrary memory patches, and signed saves permit replay. A missing manifest never silently becomes a trusted baseline; diagnostic first-seen baselines are explicitly opt-in.
+
+The executable packer, obfuscation passes, loader/injection resistance, automatic Addressables integration, and versioned save migration remain pending. Performance impact, false-positive rates, packaged-game behavior, and notarized app deployment still need measurement before beta readiness. [Milestones](MILESTONES.md).
+
+## Documentation
+
+- [Engine integration and Mac setup](docs/integration.md)
+- [Manifest, save, and bundle formats](docs/formats.md)
+- [Tool audit and reproducible results](research/tool-audit/README.md)
+- [Threat model](docs/threat-model.md) and [red-team protocol](research/red-team-checklist.md)
+- [Implementation notes](docs/implementation-notes.md) and [build/CI instructions](ci/README.md)

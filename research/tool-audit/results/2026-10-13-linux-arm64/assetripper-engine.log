@@ -1,0 +1,132 @@
+System : AssetRipper
+System : System Version: Unix 7.2.9.391
+System : Operating System: Linux Arm64
+System : AssetRipper Version: 2.0.0.0
+System : AssetRipper Build Type: Release Published
+System : UTC Current Time: Tue Oct 13 00:03:44 UTC 2026
+System : UTC Compile Time: Mon Aug 24 18:45:10 UTC 2026
+General : Configuration Settings:
+General : ExportRootPath: /tmp/game-shield-tool-audit/assetripper/Ripped
+General : ScriptContentLevel: Level2
+General : StreamingAssetsMode: Extract
+General : DefaultVersion: 0.0.0a0
+General : TargetVersion: 0.0.0a0
+General : EnablePrefabOutlining: False
+General : EnableStaticMeshSeparation: True
+General : EnableAssetDeduplication: False
+General : BundledAssetsExportMode: DirectExport
+General : AudioExportFormat: Default
+General : ImageExportFormat: Png
+General : LightmapTextureExportFormat: Yaml
+General : ScriptExportMode: Hybrid
+General : ScriptLanguageVersion: AutoSafe
+General : ShaderExportMode: Dummy
+General : SpriteExportMode: Yaml
+General : TextExportMode: Parse
+General : ExportUnreadableAssets: False
+General : PreferOriginalTextureExtension: True
+Import : Attempting to read files from /tmp/game-shield-tool-audit/reproducible-run/control.bundle
+Import : Game file 'control.bundle' has been found
+Import : Mixed game structure has been found at /tmp/game-shield-tool-audit/reproducible-run/control.bundle
+Import : Files use the 'Unknown' scripting backend.
+Import : Finished reading files
+Processing : Processing loaded assets...
+Processing : Creating Scene Definitions
+Processing : Main Asset Pairing
+Processing : Reconstruct AnimatorController Assets
+Processing : Reconstruct AudioMixer Assets
+Processing : Editor Format Conversion
+Processing : Lighting Data Assets
+Processing : Processing Scriptable Object Groups
+Processing : Finished processing assets
+Export : Starting export
+Export : Attempting to export assets to /tmp/game-shield-tool-audit/reproducible-run/assetripper-control...
+Export : Game files have these Unity versions: 2017.4.37f1
+Export : Exporting to Unity version 2017.4.37f1
+ExportProgress : (1/4) Exporting 'EditorSettings'
+ExportProgress : (2/4) Exporting 'xinzexi_2_n'
+ExportProgress : (3/4) Exporting 'xinzexi_2_n-mesh'
+ExportProgress : (4/4) Exporting 'xinzexi_2_n'
+Export : Finished exporting assets
+Export : Saving game assemblies...
+Export : Finished post-export
+General : Data was reset.
+General : Configuration Settings:
+General : ExportRootPath: /tmp/game-shield-tool-audit/reproducible-run/assetripper-control
+General : ScriptContentLevel: Level2
+General : StreamingAssetsMode: Extract
+General : DefaultVersion: 0.0.0a0
+General : TargetVersion: 0.0.0a0
+General : EnablePrefabOutlining: False
+General : EnableStaticMeshSeparation: True
+General : EnableAssetDeduplication: False
+General : BundledAssetsExportMode: DirectExport
+General : AudioExportFormat: Default
+General : ImageExportFormat: Png
+General : LightmapTextureExportFormat: Yaml
+General : ScriptExportMode: Hybrid
+General : ScriptLanguageVersion: AutoSafe
+General : ShaderExportMode: Dummy
+General : SpriteExportMode: Yaml
+General : TextExportMode: Parse
+General : ExportUnreadableAssets: False
+General : PreferOriginalTextureExtension: True
+Import : Attempting to read files from /tmp/game-shield-tool-audit/reproducible-run/protected.bundle
+Import : Game file 'protected.bundle' has been found
+Import : Mixed game structure has been found at /tmp/game-shield-tool-audit/reproducible-run/protected.bundle
+Import : Files use the 'Unknown' scripting backend.
+Import [Warning] : The game structure processor could not find any valid assets.
+Import : Finished reading files
+Export : Starting export
+Export : Attempting to export assets to /tmp/game-shield-tool-audit/reproducible-run/assetripper-protected...
+Export : Game files have these Unity versions: 
+Export : Exporting to Unity version 0.0.0a0
+Export : Finished exporting assets
+Export : Saving game assemblies...
+Export : Finished post-export
+General : Data was reset.
+General : Configuration Settings:
+General : ExportRootPath: /tmp/game-shield-tool-audit/reproducible-run/assetripper-protected
+General : ScriptContentLevel: Level2
+General : StreamingAssetsMode: Extract
+General : DefaultVersion: 0.0.0a0
+General : TargetVersion: 0.0.0a0
+General : EnablePrefabOutlining: False
+General : EnableStaticMeshSeparation: True
+General : EnableAssetDeduplication: False
+General : BundledAssetsExportMode: DirectExport
+General : AudioExportFormat: Default
+General : ImageExportFormat: Png
+General : LightmapTextureExportFormat: Yaml
+General : ScriptExportMode: Hybrid
+General : ScriptLanguageVersion: AutoSafe
+General : ShaderExportMode: Dummy
+General : SpriteExportMode: Yaml
+General : TextExportMode: Parse
+General : ExportUnreadableAssets: False
+General : PreferOriginalTextureExtension: True
+Import : Attempting to read files from /tmp/game-shield-tool-audit/reproducible-run/recovered.bundle
+Import : Game file 'recovered.bundle' has been found
+Import : Mixed game structure has been found at /tmp/game-shield-tool-audit/reproducible-run/recovered.bundle
+Import : Files use the 'Unknown' scripting backend.
+Import : Finished reading files
+Processing : Processing loaded assets...
+Processing : Creating Scene Definitions
+Processing : Main Asset Pairing
+Processing : Reconstruct AnimatorController Assets
+Processing : Reconstruct AudioMixer Assets
+Processing : Editor Format Conversion
+Processing : Lighting Data Assets
+Processing : Processing Scriptable Object Groups
+Processing : Finished processing assets
+Export : Starting export
+Export : Attempting to export assets to /tmp/game-shield-tool-audit/reproducible-run/assetripper-recovered...
+Export : Game files have these Unity versions: 2017.4.37f1
+Export : Exporting to Unity version 2017.4.37f1
+ExportProgress : (1/4) Exporting 'EditorSettings'
+ExportProgress : (2/4) Exporting 'xinzexi_2_n'
+ExportProgress : (3/4) Exporting 'xinzexi_2_n-mesh'
+ExportProgress : (4/4) Exporting 'xinzexi_2_n'
+Export : Finished exporting assets
+Export : Saving game assemblies...
+Export : Finished post-export

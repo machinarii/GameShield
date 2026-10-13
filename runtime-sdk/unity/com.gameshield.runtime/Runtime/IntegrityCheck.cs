@@ -97,9 +97,11 @@ namespace GameShield
             }
         }
 
+        internal static string GetBuildRoot() => RuntimeFiles.BuildRoot(Application.dataPath, Application.platform == RuntimePlatform.OSXPlayer);
+
         public static bool IsSuspicious(GameShieldConfig config, out string reason)
         {
-            var result = Evaluate(Path.GetDirectoryName(Application.dataPath), config.protectedAssemblyNames?.ToArray(), config.allowDiagnosticSessionBaseline);
+            var result = Evaluate(GetBuildRoot(), config.protectedAssemblyNames?.ToArray(), config.allowDiagnosticSessionBaseline);
             reason = result.Reason;
             return result.CanRespond;
         }

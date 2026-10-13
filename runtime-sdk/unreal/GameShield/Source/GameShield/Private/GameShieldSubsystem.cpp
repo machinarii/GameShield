@@ -4,6 +4,7 @@
 #include "Async/Async.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Base64.h"
 #include "Misc/Paths.h"
@@ -15,6 +16,8 @@
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <windows.h>
 #include "Windows/HideWindowsPlatformTypes.h"
+#elif PLATFORM_MAC
+#include "Platform/Mac/GameShieldMac.h"
 #endif
 
 namespace
@@ -89,7 +92,13 @@ void UGameShieldSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     if (!Settings->bRunInEditor) return;
 #endif
     if (!ValidIntervals(Settings)) { Report(EGameShieldCheckStatus::Misconfigured, TEXT("invalid-check-intervals")); return; }
-    Root = Settings->IntegrityRootDirectory.IsEmpty() ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) : FPaths::ConvertRelativePathToFull(Settings->IntegrityRootDirectory);
+    FString DefaultRoot = FPaths::ProjectDir();
+#if PLATFORM_MAC && !WITH_EDITOR
+    DefaultRoot = FPlatformProcess::BaseDir();
+    FPaths::NormalizeDirectoryName(DefaultRoot);
+    for (int Index = 0; Index < 3; ++Index) DefaultRoot = FPaths::GetPath(DefaultRoot);
+#endif
+    Root = Settings->IntegrityRootDirectory.IsEmpty() ? FPaths::ConvertRelativePathToFull(DefaultRoot) : FPaths::ConvertRelativePathToFull(Settings->IntegrityRootDirectory);
     bManifestLoaded = Settings->bEnableIntegrityCheck && LoadManifest(Root, Settings, Baseline);
     ManifestError = TEXT("integrity-manifest-invalid-or-missing");
     // Let gameplay bind delegates before the first result is published.
@@ -173,8 +182,12 @@ void UGameShieldSubsystem::RunAntiDebug()
         for (const TCHAR* Title : Titles)
             if (::FindWindowW(nullptr, Title)) { Report(EGameShieldCheckStatus::Diagnostic, FString(TEXT("known-tool-window:")) + Title); return; }
     }
+#elif PLATFORM_MAC
+    const int Attached = gameshield_debugger_attached();
+    if (Attached < 0) Report(EGameShieldCheckStatus::Unreadable, TEXT("mac-debugger-query-failed"));
+    else if (Attached != 0) Report(EGameShieldCheckStatus::TamperDetected, TEXT("mac-debugger-present"));
 #else
-    Report(EGameShieldCheckStatus::Unsupported, TEXT("anti-debug-windows-only"));
+    Report(EGameShieldCheckStatus::Unsupported, TEXT("anti-debug-windows-or-macos-only"));
 #endif
 }
 

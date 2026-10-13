@@ -9,6 +9,7 @@ internal static class Program
     {
         try
         {
+            if (args.Length == 1 && args[0] == "--version") { Console.WriteLine("GameShield.Tool 0.3.0"); return 0; }
             if (args.Length == 0 || args[0] == "--help")
             {
                 Console.WriteLine("GameShield build support (.NET 8)\n" +

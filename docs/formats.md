@@ -12,7 +12,7 @@ The adjacent `.sig` file contains an RSA PKCS#1 v1.5 SHA-256 signature of the ex
 
 Paths are relative to the chosen build root and use forward slashes. Absolute paths, drive paths, empty components, `.`/`..`, duplicate case-insensitive paths, and linked artifacts are rejected. Each configured protected path must appear in the signed manifest. Missing or unreadable artifacts report an explicit status without automatic gameplay punishment. A verified hash mismatch is eligible for the configured response.
 
-Unity automatically loads the manifest at startup; its build root is the parent of `Application.dataPath`. Unreal uses `FPaths::ProjectDir()` by default; set `IntegrityRootDirectory` to match the root used when generating the manifest if the package layout differs. Hashes describe on-disk files. Reading or patching process memory is a separate threat.
+Unity automatically loads the manifest at startup; its build root is the parent of `Application.dataPath` on Windows and the directory containing the `.app` on macOS. Unreal uses `FPaths::ProjectDir()` on Windows and the app parent on macOS by default; set `IntegrityRootDirectory` to match the root used when generating the manifest if the package layout differs. Hashes describe on-disk files. Reading or patching process memory is a separate threat.
 
 Manifest absence never silently enables a trusted baseline. `allowDiagnosticSessionBaseline` / `bAllowDiagnosticSessionBaseline` explicitly enable a first-seen diagnostic baseline; its detections do not invoke gameplay responses.
 

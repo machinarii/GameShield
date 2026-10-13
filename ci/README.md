@@ -1,11 +1,13 @@
 # Build and validation
 
-The default GitHub workflow runs on Ubuntu and Windows with .NET 8 and Python 3.12. It compiles the Unity runtime sources against a small host facade, executes failure and crypto checks, tests the build-support CLI, and compiles the Windows P/Invoke branch. OpenSSL independently verifies the CLI's RSA signatures and AES-CTR ciphertext.
+The default GitHub workflow runs on Ubuntu, Windows, and macOS with .NET 8 and Python 3.12. It compiles the Unity runtime sources against a small host facade, executes failure and crypto checks, tests the build-support CLI, and compiles the Windows P/Invoke branch. OpenSSL independently verifies the CLI's RSA signatures and AES-CTR ciphertext.
 
 ```sh
 dotnet run --project ci/standalone/GameShield.Checks.csproj -c Release
 python ci/test_tool.py
 ```
+
+The macOS job also builds a universal native library, checks Apple Security verification and debugger/file APIs, and uploads the library as an artifact.
 
 The source harness covers known-answer HMAC vectors, interrupted writes, save limits, signed-manifest failures, path validation, bundle authentication, response policy, and the coroutine's real-time wait. Its Unity facade substitutes engine APIs only. It does not establish engine serialization, actual coroutine scheduling, native Windows debugger behavior, or IL2CPP compatibility.
 
@@ -28,3 +30,14 @@ The optional GitHub engine job requires repository variable `GAMESHIELD_ENGINE_C
 Use [the red-team protocol](../research/red-team-checklist.md) against packaged builds on native Windows. Measure false positives and frame-time spikes as well as average FPS. Model fuzz results and host-facade checks do not satisfy the milestone performance or false-positive exit criteria.
 
 The Python fuzz script is a separate algorithm-model check. It uses stable profile seeds; it does not execute the plugin implementations. Running it replaces `research/simulated-binaries/results.json`, so preserve dated results separately for regression history.
+
+## Mac builds
+
+```sh
+./ci/build-native-macos.sh
+GAMESHIELD_NATIVE_LIBRARY="$PWD/runtime-sdk/unity/com.gameshield.runtime/Runtime/Plugins/macOS/libgameshield_native.dylib" \
+  dotnet run --project ci/macos-native/Checks.csproj -c Release
+./ci/build-engines-macos.sh --unity /path/to/Unity.app/Contents/MacOS/Unity --unreal /path/to/UE_5.x
+```
+
+The native library builds with Xcode Command Line Tools for arm64 and x86_64. Native checks exercise the same C++ implementation used by Unreal plus Unity's P/Invoke bridge. The detached debugger control is covered; a successful real debugger attach must still be recorded separately. Mac engine builds need installed editors, and notarization needs a validated release signing workflow.

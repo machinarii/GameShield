@@ -10,6 +10,9 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include "Windows/HideWindowsPlatformTypes.h"
+#elif PLATFORM_MAC
+#include "Platform/Mac/GameShieldMac.h"
+#include <CommonCrypto/CommonDigest.h>
 #endif
 
 namespace GameShieldCrypto
@@ -28,11 +31,20 @@ namespace GameShieldCrypto
         bool Add(const uint8* Bytes, ULONG Count) { return Handle && BCryptHashData(Handle, const_cast<PUCHAR>(Bytes), Count, 0) >= 0; }
         bool Finish(TArray<uint8>& Out) { Out.SetNumUninitialized(32); return Handle && BCryptFinishHash(Handle, Out.GetData(), 32, 0) >= 0; }
     };
+#elif PLATFORM_MAC
+    struct FHash
+    {
+        CC_SHA256_CTX Context;
+        bool bValid;
+        FHash() : bValid(CC_SHA256_Init(&Context) != 0) {}
+        bool Add(const uint8* Bytes, uint32 Count) { return bValid && CC_SHA256_Update(&Context, Bytes, Count) != 0; }
+        bool Finish(TArray<uint8>& Out) { Out.SetNumUninitialized(32); return bValid && CC_SHA256_Final(Out.GetData(), &Context) != 0; }
+    };
 #endif
 
     bool Sha256(const TArray<uint8>& Bytes, TArray<uint8>& OutHash)
     {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_MAC
         FHash Hash;
         return Hash.Add(Bytes.GetData(), Bytes.Num()) && Hash.Finish(OutHash);
 #else
@@ -42,7 +54,7 @@ namespace GameShieldCrypto
 
     bool HashFile(const FString& Path, FString& OutBase64)
     {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_MAC
         TUniquePtr<FArchive> Reader(IFileManager::Get().CreateFileReader(*Path));
         if (!Reader) return false;
         FHash Hash;
@@ -85,6 +97,11 @@ namespace GameShieldCrypto
         if (Key) BCryptDestroyKey(Key);
         if (Algorithm) BCryptCloseAlgorithmProvider(Algorithm, 0);
         return Verified;
+#elif PLATFORM_MAC
+        TArray<uint8> N, E;
+        if (!FBase64::Decode(Modulus, N) || !FBase64::Decode(Exponent, E)) return false;
+        return gameshield_verify_manifest(Bytes.GetData(), Bytes.Num(), Signature.GetData(), Signature.Num(),
+            N.GetData(), N.Num(), E.GetData(), E.Num()) == 1;
 #else
         return false;
 #endif
@@ -103,7 +120,7 @@ namespace GameShieldCrypto
 
     bool WriteAtomic(const FString& Path, const TArray<uint8>& Bytes)
     {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_MAC
         const FString Destination = FPaths::ConvertRelativePathToFull(Path);
         const FString Temporary = Destination + TEXT(".") + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".tmp");
         IPlatformFile& Files = FPlatformFileManager::Get().GetPlatformFile();
@@ -115,8 +132,12 @@ namespace GameShieldCrypto
         bool Replaced = false;
         if (Written)
         {
+#if PLATFORM_WINDOWS
             if (Files.FileExists(*Destination)) Replaced = ::ReplaceFileW(*Destination, *Temporary, nullptr, 0, nullptr, nullptr) != 0;
             else Replaced = ::MoveFileExW(*Temporary, *Destination, MOVEFILE_WRITE_THROUGH) != 0;
+#else
+            Replaced = gameshield_atomic_replace(TCHAR_TO_UTF8(*Temporary), TCHAR_TO_UTF8(*Destination)) == 1;
+#endif
         }
         Files.DeleteFile(*Temporary);
         return Replaced;
@@ -133,6 +154,8 @@ namespace GameShieldCrypto
 #if PLATFORM_WINDOWS
         const DWORD RootAttributes = ::GetFileAttributesW(*Path);
         if (RootAttributes != INVALID_FILE_ATTRIBUTES && (RootAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+#elif PLATFORM_MAC
+        if (gameshield_path_is_link(TCHAR_TO_UTF8(*Path)) != 0) return false;
 #endif
         for (const FString& Part : Parts)
         {
@@ -141,6 +164,8 @@ namespace GameShieldCrypto
 #if PLATFORM_WINDOWS
             const DWORD Attributes = ::GetFileAttributesW(*Path);
             if (Attributes != INVALID_FILE_ATTRIBUTES && (Attributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+#elif PLATFORM_MAC
+            if (gameshield_path_is_link(TCHAR_TO_UTF8(*Path)) != 0) return false;
 #endif
         }
         OutPath = Path; return true;

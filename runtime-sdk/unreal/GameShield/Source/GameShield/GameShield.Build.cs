@@ -16,5 +16,7 @@ public class GameShield : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[] { "Json" });
         if (Target.Platform == UnrealTargetPlatform.Win64)
             PublicSystemLibraries.AddRange(new string[] { "bcrypt.lib", "user32.lib" });
+        else if (Target.Platform == UnrealTargetPlatform.Mac)
+            PublicFrameworks.AddRange(new string[] { "Security", "CoreFoundation" });
     }
 }

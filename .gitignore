@@ -16,3 +16,7 @@ __pycache__/
 .gameshield-keys/
 *.pem
 bundle-keys.json
+
+*.dylib
+research/tool-audit/work/
+research/tool-audit/results/local/

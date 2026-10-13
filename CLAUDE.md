@@ -18,9 +18,10 @@ any generated code consistent with that framing.
   to the user before writing any ring-0 code.
 - No server-side/network-protocol protection in v1 — client build protection only.
 - No bundled covert telemetry. Any telemetry is opt-in, anonymized, and documented.
-- v1 platform/engine scope: Windows x64, Unity (Mono + IL2CPP) and Unreal Engine 5
-  (C++) only. Don't add console, mobile, or Linux/macOS native support without
-  confirming scope has changed in the PRD.
+- Platform/engine scope: Windows x64 and macOS (Apple silicon + Intel), Unity
+  (Mono + IL2CPP) and Unreal Engine 5 (C++). The user explicitly added macOS
+  support on 2026-10-12. Console, mobile, other engines, and native Linux runtime
+  support remain outside scope.
 
 ## v1 architecture (see PRD "Architecture" section for the diagram)
 

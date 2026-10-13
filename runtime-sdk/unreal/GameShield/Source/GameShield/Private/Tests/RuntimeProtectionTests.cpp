@@ -5,7 +5,7 @@
 #include "Misc/Paths.h"
 #include "Misc/Guid.h"
 #include "HAL/FileManager.h"
-#if WITH_DEV_AUTOMATION_TESTS && PLATFORM_WINDOWS
+#if WITH_DEV_AUTOMATION_TESTS && (PLATFORM_WINDOWS || PLATFORM_MAC)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGameShieldSaveFailureTest, "GameShield.SecureSave.FailureClearsOutput", EAutomationTestFlags::ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FGameShieldSaveFailureTest::RunTest(const FString& Parameters)
 {

@@ -17,10 +17,12 @@ namespace UnityEngine
         public GameObject(string name) { }
         public T AddComponent<T>() where T : new() => new T();
     }
+    public enum RuntimePlatform { WindowsPlayer, OSXPlayer, OSXEditor }
     public static class Application
     {
         public static string dataPath;
         public static bool isEditor;
+        public static RuntimePlatform platform;
         public static int QuitCount;
         public static void Quit() { QuitCount++; }
     }

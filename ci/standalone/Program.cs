@@ -123,6 +123,11 @@ internal static class Program
             File.WriteAllBytes(Artifact, new byte[] { 2 }); var result = IntegrityCheck.Evaluate(Root, new[] { "game.dll" }, true);
             Status(CheckStatus.Diagnostic, result); Assert(!result.CanRespond);
         });
+        Test("Mac manifests live outside app signing seal", () => {
+            string appContents = Path.Combine(Root, "MyGame.app", "Contents");
+            Assert(RuntimeFiles.BuildRoot(appContents, true) == Root);
+            Assert(RuntimeFiles.BuildRoot(Path.Combine(Root, "MyGame_Data"), false) == Root);
+        });
         Test("Path traversal and linked artifacts rejected", () => {
             foreach (string path in new[] { "../escape", "/absolute", "C:/absolute", "a\\b", "a//b", "./a" })
                 Throws<ArgumentException>(() => RuntimeFiles.Resolve(Root, path));

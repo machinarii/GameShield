@@ -1,8 +1,8 @@
 {
   "name": "com.gameshield.runtime",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "GameShield Runtime",
-  "description": "Runtime anti-tamper checks for PC builds: anti-debug detection, periodic integrity checks, and HMAC-signed save files. Defensive tool for protecting your own shipped game. Does not make a build unbreakable, and ships with no kernel-mode component.",
+  "description": "Runtime anti-tamper checks for Windows and macOS builds: anti-debug detection, periodic integrity checks, and HMAC-signed save files. Defensive tool for protecting your own shipped game. Does not make a build unbreakable, and ships with no kernel-mode component.",
   "unity": "2021.3",
   "keywords": ["anti-tamper", "anti-cheat", "security"],
   "author": {

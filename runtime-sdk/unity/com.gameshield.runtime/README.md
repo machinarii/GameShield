@@ -1,8 +1,8 @@
 # GameShield Runtime for Unity
 
-Unity 2021.3 package for Windows x64 games. Includes recurring debugger checks, RSA-signed SHA-256 artifact verification, HMAC-SHA256 saves, and authenticated encrypted AssetBundle loading.
+Unity 2021.3 package for Windows x64 and macOS games. Includes recurring debugger checks, RSA-signed SHA-256 artifact verification, HMAC-SHA256 saves, and authenticated encrypted AssetBundle loading.
 
-See the [root README](../../../README.md) for build tools and complete setup. Copy this folder into your project's `Packages` directory, create `Assets/Resources/GameShieldConfig.asset`, and configure manifest public parameters and build-relative protected paths. The build root is the parent of `Application.dataPath`. Editor checks are off by default; missing configuration and weak hints never trigger gameplay penalties.
+See the [root README](../../../README.md) for build tools and complete setup. Copy this folder into your project's `Packages` directory, create `Assets/Resources/GameShieldConfig.asset`, and configure manifest public parameters and build-relative protected paths. The build root is the parent of `Application.dataPath` on Windows and the directory containing the `.app` on macOS. Run `ci/build-native-macos.sh` before packaging a Mac player. Editor checks are off by default; missing configuration and weak hints never trigger gameplay penalties.
 
 `GameShieldManager.Status` exposes the highest-priority current-cycle result. `config.onTamperDetected` handles confirmed detections according to the selected policy. Hashing runs on a worker; results and gameplay callbacks run on the engine thread. The loop uses real-time waits independent of gameplay speed.
 

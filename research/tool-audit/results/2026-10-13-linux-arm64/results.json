@@ -1,0 +1,106 @@
+{
+  "run_at_utc": "2026-10-13T00:03:49.961315+00:00",
+  "platform": "Linux-7.2.9-orbstack-00391-g2b298d05fbd4-aarch64-with-glibc2.41",
+  "bundle_fixture": {
+    "url": "https://media.githubusercontent.com/media/K0lb3/UnityPy/417d59522a998fdee9a9c2b29fe35f3063222457/tests/samples/xinzexi_2_n_tex",
+    "sha256": "a9f6e6bba7110cce647ef752d66655d13ce5850b013a60d80d4e8b08953e02ea",
+    "bytes": 634283,
+    "unity_version": "2017.4.37f1"
+  },
+  "il2cpp_fixture": {
+    "commit": "b5ad444b82267cb1e4b88b8b373c008105bdea52",
+    "unity_version": "2019.4.34f1",
+    "binary_sha256": "9744feef3e12b108de12674a121e772a229928f77ceb13e7ebdaf5bd588d6f95",
+    "metadata_sha256": "19ce9d1de2453f0bcdab35c939ae5b5054797a7ff717fd4ba37500ca72fcd1fd"
+  },
+  "tools": {
+    "assetripper_sha256": "8f001c6ebe635f642de013ab201ff065a4619fe8a8e5d29064c673a31e667f52",
+    "il2cppdumper_sha256": "a0fcfba049ba3f3395585a0aba895e0dcf4d1fc3dce899509b2a4536f7274284",
+    "cpp2il_sha256": "635faebd6be27b9220ab5ef2fcd53e80bad98da8e6a4d2890b4872d6581af471"
+  },
+  "assetripper": {
+    "control": {
+      "meshes": 1,
+      "textures": 1
+    },
+    "protected": {
+      "meshes": 0,
+      "textures": 0
+    },
+    "recovered": {
+      "meshes": 1,
+      "textures": 1
+    }
+  },
+  "assetstudio": {
+    "control": {
+      "files": 1,
+      "objects": 4,
+      "meshes": 1,
+      "textures": 1,
+      "exports": [
+        {
+          "type": "Mesh",
+          "vertices": 724,
+          "indices": 1086,
+          "bytes": 14187
+        },
+        {
+          "type": "Texture2D",
+          "width": 2048,
+          "height": 976,
+          "bytes": 1998848
+        }
+      ]
+    },
+    "protected": {
+      "files": 0,
+      "objects": 0,
+      "meshes": 0,
+      "textures": 0,
+      "exports": []
+    },
+    "recovered": {
+      "files": 1,
+      "objects": 4,
+      "meshes": 1,
+      "textures": 1,
+      "exports": [
+        {
+          "type": "Mesh",
+          "vertices": 724,
+          "indices": 1086,
+          "bytes": 14187
+        },
+        {
+          "type": "Texture2D",
+          "width": 2048,
+          "height": 976,
+          "bytes": 1998848
+        }
+      ]
+    }
+  },
+  "il2cpp_restoration": {
+    "control": {
+      "dumper_dump_bytes": 4460834,
+      "dumper_dump_sha256": "d7b732301eab538d7af969cf8748ce1c06066f5daf2c2f04387318753bb9d447",
+      "dumper_assemblies": 43,
+      "cpp2il_assemblies": 42,
+      "cpp2il_metadata_files": 2288
+    },
+    "signed": {
+      "dumper_dump_bytes": 4460834,
+      "dumper_dump_sha256": "d7b732301eab538d7af969cf8748ce1c06066f5daf2c2f04387318753bb9d447",
+      "dumper_assemblies": 43,
+      "cpp2il_assemblies": 42,
+      "cpp2il_metadata_files": 2288
+    }
+  },
+  "conclusion": {
+    "encrypted_disk_assets": "no mesh or texture recovered in this fixture",
+    "decrypted_assets": "recoverable",
+    "signed_il2cpp_files": "metadata and assemblies remain recoverable",
+    "live_injection": "not tested: requires an integrated running game"
+  }
+}
