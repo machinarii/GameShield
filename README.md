@@ -11,6 +11,7 @@
   <a href="#how-protection-works">Architecture</a> ·
   <a href="#tested-against-real-tools">Test results</a> ·
   <a href="#extraction-and-modding-tools">Tool coverage</a> ·
+  <a href="#performance-and-loading-times">Performance</a> ·
   <a href="#engine-integration">Integration</a> ·
   <a href="#limits-and-roadmap">Limits</a>
 </p>
@@ -173,6 +174,22 @@ Unity and Unreal engine builds remain to be verified on installed engines. Apple
 
 [Unity package](runtime-sdk/unity/com.gameshield.runtime) · [Unreal plugin](runtime-sdk/unreal/GameShield) · [Step-by-step integration](docs/integration.md) · [Unreal asset encryption](runtime-sdk/unreal/GameShield/ASSET_PROTECTION.md)
 
+## Performance and loading times
+
+Measured on a Mac Studio (M4 Max, 128 GB RAM, macOS 26.6.2), using the actual Unity runtime C# sources in .NET 8 Release mode and the native macOS debugger helper. Each operation has 31 observations after warm-up; files are in the warm OS cache.
+
+| Payload | Plain file read, median | Authenticated read + decrypt, median | Added time, paired median | Protected p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 MiB | 0.112 ms | 3.066 ms | 2.958 ms | 4.454 ms |
+| 16 MiB | 1.023 ms | 43.036 ms | 41.963 ms | 45.075 ms |
+| 64 MiB | 5.666 ms | 161.137 ms | 155.468 ms | 174.943 ms |
+
+These timings cover preparing decrypted bytes before Unity parses them. They exclude engine loading, decompression, GPU uploads, and final plaintext clearing. The baseline reads bytes into memory; it does not benchmark Unity's `LoadFromFile`. No packaged game was available, so FPS, frame pacing, total scene loading, Mono/IL2CPP, and Unreal performance remain unmeasured.
+
+A 64 MiB integrity scan took 30.737 ms median in the worker; the default native debugger check took 0.0139 ms per call averaged across batches. For a 1 MiB save, authentication added 0.624 ms to atomic writing and 0.372 ms to reading (paired medians). Protected bundle reads allocated about twice the payload size: 128.01 MiB for a 64 MiB payload, excluding engine/native buffers.
+
+Use `LoadAuthenticatedAsync` and preload large bundles: synchronous preparation can consume several frame budgets on this machine. Background work still competes for CPU and memory, and engine profiling is needed to establish actual frame impact. [Full report, methodology, raw observations, and reproduction](research/performance/REPORT.md).
+
 ## Validation
 
 | Check | Evidence |
@@ -181,6 +198,7 @@ Unity and Unreal engine builds remain to be verified on installed engines. Apple
 | Build-support CLI | 7 integration checks, including independent OpenSSL verification |
 | macOS native layer | 13 API checks; universal arm64/x86_64 library build |
 | Extraction tools | Real AssetRipper/AssetStudio controls and IL2CPP restoration tests |
+| Performance | Mac runtime operation timings; full game performance remains unmeasured |
 | Full engines and live injection | Requires integrated games and installed engines |
 
 GitHub Actions runs source and CLI checks on Ubuntu, Windows, and macOS, with native Mac API checks and a downloadable universal library artifact. Engine jobs use an optional licensed self-hosted runner. [Build and CI instructions](ci/README.md).
@@ -189,7 +207,7 @@ GitHub Actions runs source and CLI checks on Ubuntu, Windows, and macOS, with na
 
 Client-held keys, decrypted assets, and verification code remain accessible to an attacker controlling the game process. Disk hashes do not detect arbitrary memory patches, and signed saves permit replay. A missing manifest never silently becomes a trusted baseline; diagnostic first-seen baselines are explicitly opt-in.
 
-The executable packer, obfuscation passes, loader/injection resistance, automatic Addressables integration, and versioned save migration remain pending. Performance impact, false-positive rates, packaged-game behavior, and notarized app deployment still need measurement before beta readiness. [Milestones](MILESTONES.md).
+The executable packer, obfuscation passes, loader/injection resistance, automatic Addressables integration, and versioned save migration remain pending. Full game performance, false-positive rates, packaged-game behavior, and notarized app deployment still need measurement before beta readiness. Runtime operation overhead is recorded in the [performance report](research/performance/REPORT.md). [Milestones](MILESTONES.md).
 
 ## Documentation
 
