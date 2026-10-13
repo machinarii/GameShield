@@ -18,7 +18,7 @@
     <rect x="66" y="304" width="178" height="38" rx="19" fill="#19302d" stroke="#387968"/>
     <text x="90" y="329" font-size="13" letter-spacing=".6" fill="#abf9df">Windows + macOS</text>
     <rect x="258" y="304" width="146" height="38" rx="19" fill="#142536" stroke="#2b485f"/>
-    <text x="285" y="329" font-size="13" letter-spacing=".6" fill="#b7cee0">Prototype 0.3</text>
+    <text x="331" y="329" text-anchor="middle" font-size="13" letter-spacing=".6" fill="#b7cee0">Prototype</text>
     <g transform="translate(838 105)">
       <rect width="133" height="150" rx="15" fill="#111f2d" stroke="#30485c"/>
       <g transform="translate(31 26)" stroke="#9bbbda" stroke-width="1.7" fill="none"><path d="M35 0 70 21 70 62 35 83 0 62 0 21Z M0 21 35 42 70 21 M35 42V83 M35 0V42 M0 62 35 42 70 62"/></g>
