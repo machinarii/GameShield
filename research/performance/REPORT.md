@@ -1,6 +1,6 @@
 # Performance and loading overhead
 
-Measured on the macOS test host on October 12, 2026 (October 13 UTC), using the GameShield runtime at `d7c959f`. The benchmark compiles the actual Unity C# runtime sources and calls the actual macOS native debugger helper. Unity host APIs are substituted by the existing CI facade.
+Measured on the macOS test host on October 12, 2026 (October 13 UTC), using the GameShield runtime at `7d2f95e`. The benchmark compiles the actual Unity C# runtime sources and calls the actual macOS native debugger helper. Unity host APIs are substituted by the existing CI facade.
 
 The results measure protection operations on a Mac Studio with an Apple M4 Max, 16 CPU cores, 128 GB RAM, macOS 26.6.2, and .NET 8.0.31 (SDK 8.0.425), in Release mode on arm64. No packaged game or engine was run. FPS, frame pacing, scene loading, Unity bundle parsing/decompression, Unreal packaging encryption, Mono, and IL2CPP performance remain unmeasured.
 

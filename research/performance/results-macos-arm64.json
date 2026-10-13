@@ -1,7 +1,7 @@
 {
   "started_utc": "2026-10-13T00:25:59.556173+00:00",
   "completed_utc": "2026-10-13T00:26:09.99494+00:00",
-  "source_commit": "d7c959fde3227cc4c5340955778dbd01577ff447",
+  "source_commit": "7d2f95e30d315cd21165ec8cdfee8ffb79177e41",
   "os": "Darwin 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:26 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6041",
   "architecture": "Arm64",
   "framework": ".NET 8.0.31",
